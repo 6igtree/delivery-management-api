@@ -14,7 +14,7 @@ service OrderService {
 service TripService {
   rpc CreateTrip(CreateTripRequest) returns (CreateTripResponse) {}
   rpc ListTrips(ListTripsRequest) returns (ListTripsResponse) {}
-  // Replaces the trip's deliveries with delivery_ids, in that order.
+  // Replaces the trip's stops with the given ones, in that order.
   rpc SetTripDeliveries(SetTripDeliveriesRequest) returns (SetTripDeliveriesResponse) {}
 }
 
@@ -69,6 +69,11 @@ message Delivery {
   DeliveryStatus status = 4;
   // Empty unless ASSIGNED or later.
   string trip_id = 5;
+  // HH:MM, set while the delivery is on a trip.
+  string planned_start = 6;
+  string planned_end = 7;
+  // Events the delivery accepts in its current status.
+  repeated DeliveryEvent allowed_events = 8;
 }
 
 message Order {
@@ -84,7 +89,15 @@ message Trip {
   string vehicle_id = 3;
   string driver_id = 4;
   // In visiting order.
-  repeated string delivery_ids = 5;
+  repeated TripStop stops = 5;
+}
+
+message TripStop {
+  string delivery_id = 1;
+  // HH:MM. Empty in a request means: start at the end of the previous stop
+  // or at the delivery's time_from, whichever is later, and last 60 minutes.
+  string planned_start = 2;
+  string planned_end = 3;
 }
 
 message CreateOrderRequest {
@@ -142,7 +155,7 @@ message ListTripsResponse {
 
 message SetTripDeliveriesRequest {
   string trip_id = 1;
-  repeated string delivery_ids = 2;
+  repeated TripStop stops = 2;
 }
 
 message SetTripDeliveriesResponse {
