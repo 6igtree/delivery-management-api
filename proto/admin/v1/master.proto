@@ -1,0 +1,136 @@
+syntax = "proto3";
+
+package admin.v1;
+
+service ShipperService {
+  rpc CreateShipper(CreateShipperRequest) returns (CreateShipperResponse) {}
+  rpc ListShippers(ListShippersRequest) returns (ListShippersResponse) {}
+  rpc UpdateShipper(UpdateShipperRequest) returns (UpdateShipperResponse) {}
+}
+
+service DriverService {
+  rpc CreateDriver(CreateDriverRequest) returns (CreateDriverResponse) {}
+  rpc ListDrivers(ListDriversRequest) returns (ListDriversResponse) {}
+  rpc UpdateDriver(UpdateDriverRequest) returns (UpdateDriverResponse) {}
+}
+
+service VehicleService {
+  rpc CreateVehicleType(CreateVehicleTypeRequest) returns (CreateVehicleTypeResponse) {}
+  rpc ListVehicleTypes(ListVehicleTypesRequest) returns (ListVehicleTypesResponse) {}
+  rpc UpdateVehicleType(UpdateVehicleTypeRequest) returns (UpdateVehicleTypeResponse) {}
+  rpc CreateVehicle(CreateVehicleRequest) returns (CreateVehicleResponse) {}
+  rpc ListVehicles(ListVehiclesRequest) returns (ListVehiclesResponse) {}
+  rpc UpdateVehicle(UpdateVehicleRequest) returns (UpdateVehicleResponse) {}
+}
+
+message Shipper {
+  string id = 1;
+  string name = 2;
+}
+
+message Driver {
+  string id = 1;
+  string name = 2;
+}
+
+// 2t, 4t, refrigerated, ...
+message VehicleType {
+  string id = 1;
+  string name = 2;
+}
+
+message Vehicle {
+  string id = 1;
+  // What staff call the vehicle, unique.
+  string name = 2;
+  string vehicle_type_id = 3;
+}
+
+message CreateShipperRequest {
+  string name = 1;
+}
+
+message CreateShipperResponse {
+  Shipper shipper = 1;
+}
+
+message ListShippersRequest {}
+
+message ListShippersResponse {
+  repeated Shipper shippers = 1;
+}
+
+message UpdateShipperRequest {
+  Shipper shipper = 1;
+}
+
+message UpdateShipperResponse {
+  Shipper shipper = 1;
+}
+
+message CreateDriverRequest {
+  string name = 1;
+}
+
+message CreateDriverResponse {
+  Driver driver = 1;
+}
+
+message ListDriversRequest {}
+
+message ListDriversResponse {
+  repeated Driver drivers = 1;
+}
+
+message UpdateDriverRequest {
+  Driver driver = 1;
+}
+
+message UpdateDriverResponse {
+  Driver driver = 1;
+}
+
+message CreateVehicleTypeRequest {
+  string name = 1;
+}
+
+message CreateVehicleTypeResponse {
+  VehicleType vehicle_type = 1;
+}
+
+message ListVehicleTypesRequest {}
+
+message ListVehicleTypesResponse {
+  repeated VehicleType vehicle_types = 1;
+}
+
+message UpdateVehicleTypeRequest {
+  VehicleType vehicle_type = 1;
+}
+
+message UpdateVehicleTypeResponse {
+  VehicleType vehicle_type = 1;
+}
+
+message CreateVehicleRequest {
+  string name = 1;
+  string vehicle_type_id = 2;
+}
+
+message CreateVehicleResponse {
+  Vehicle vehicle = 1;
+}
+
+message ListVehiclesRequest {}
+
+message ListVehiclesResponse {
+  repeated Vehicle vehicles = 1;
+}
+
+message UpdateVehicleRequest {
+  Vehicle vehicle = 1;
+}
+
+message UpdateVehicleResponse {
+  Vehicle vehicle = 1;
+}
