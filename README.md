@@ -1,7 +1,7 @@
 # delivery-management-api
 配送管理と会計基盤のバックエンド（Go / Temporal / Connect RPC）
 
-設計：[docs/design.md](docs/design.md)
+設計：[docs/design.md](docs/design.md)　ロードマップ：[docs/roadmap.md](docs/roadmap.md)
 
 ## 開発
 
