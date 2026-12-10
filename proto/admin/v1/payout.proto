@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package admin.v1;
+
+service PayoutService {
+  rpc StartPayout(StartPayoutRequest) returns (StartPayoutResponse) {}
+  rpc GetPayout(GetPayoutRequest) returns (GetPayoutResponse) {}
+  rpc ApprovePayout(ApprovePayoutRequest) returns (ApprovePayoutResponse) {}
+}
+
+enum PayoutStatus {
+  PAYOUT_STATUS_UNSPECIFIED = 0;
+  PAYOUT_STATUS_AWAITING_APPROVAL = 1;
+  PAYOUT_STATUS_APPROVED = 2;
+}
+
+message PayoutKey {
+  string payee_id = 1;
+  // YYYY-MM-DD
+  string closing_date = 2;
+}
+
+message Payout {
+  PayoutKey key = 1;
+  PayoutStatus status = 2;
+}
+
+message StartPayoutRequest {
+  PayoutKey key = 1;
+}
+
+message StartPayoutResponse {
+  Payout payout = 1;
+}
+
+message GetPayoutRequest {
+  PayoutKey key = 1;
+}
+
+message GetPayoutResponse {
+  Payout payout = 1;
+}
+
+message ApprovePayoutRequest {
+  PayoutKey key = 1;
+}
+
+message ApprovePayoutResponse {
+  Payout payout = 1;
+}
