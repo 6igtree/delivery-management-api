@@ -5,9 +5,80 @@
 package db
 
 import (
+	"database/sql/driver"
+	"fmt"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+type DeliveryStatus string
+
+const (
+	DeliveryStatusOrdered   DeliveryStatus = "ordered"
+	DeliveryStatusAssigned  DeliveryStatus = "assigned"
+	DeliveryStatusInTransit DeliveryStatus = "in_transit"
+	DeliveryStatusCompleted DeliveryStatus = "completed"
+	DeliveryStatusAbsent    DeliveryStatus = "absent"
+	DeliveryStatusCanceled  DeliveryStatus = "canceled"
+)
+
+func (e *DeliveryStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = DeliveryStatus(s)
+	case string:
+		*e = DeliveryStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for DeliveryStatus: %T", src)
+	}
+	return nil
+}
+
+type NullDeliveryStatus struct {
+	DeliveryStatus DeliveryStatus
+	Valid          bool // Valid is true if DeliveryStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullDeliveryStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.DeliveryStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.DeliveryStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullDeliveryStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.DeliveryStatus), nil
+}
+
+type Delivery struct {
+	ID             uuid.UUID
+	OrderID        uuid.UUID
+	PickupName     string
+	PickupAddress  string
+	DropoffName    string
+	DropoffAddress string
+	Date           pgtype.Date
+	TimeFrom       pgtype.Time
+	TimeTo         pgtype.Time
+	CargoItem      string
+	CargoQuantity  int32
+	CargoWeightKg  int32
+	VehicleTypeID  uuid.UUID
+	Memo           string
+	Status         DeliveryStatus
+	TripID         pgtype.UUID
+	TripPosition   pgtype.Int4
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+}
 
 type Driver struct {
 	ID        uuid.UUID
@@ -16,9 +87,32 @@ type Driver struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type Order struct {
+	ID        uuid.UUID
+	ShipperID uuid.UUID
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+type Outbox struct {
+	ID        uuid.UUID
+	Type      string
+	Payload   []byte
+	CreatedAt pgtype.Timestamptz
+}
+
 type Shipper struct {
 	ID        uuid.UUID
 	Name      string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+type Trip struct {
+	ID        uuid.UUID
+	Date      pgtype.Date
+	VehicleID uuid.UUID
+	DriverID  uuid.UUID
 	CreatedAt pgtype.Timestamptz
 	UpdatedAt pgtype.Timestamptz
 }
