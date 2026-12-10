@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"context"
 	"log"
 	"net/http"
 	"os"
@@ -10,10 +11,13 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 	connectcors "connectrpc.com/cors"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/rs/cors"
 	"go.temporal.io/sdk/client"
 
+	"github.com/6igtree/delivery-management-api/db"
 	"github.com/6igtree/delivery-management-api/gen/admin/v1/adminv1connect"
+	"github.com/6igtree/delivery-management-api/master"
 	"github.com/6igtree/delivery-management-api/payout"
 )
 
@@ -24,8 +28,18 @@ func main() {
 	}
 	defer c.Close()
 
+	pool, err := pgxpool.New(context.Background(), cmp.Or(os.Getenv("DATABASE_URL"), "postgres://delivery:delivery@localhost:5432/delivery"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer pool.Close()
+
 	server := connect.NewServer()
 	adminv1connect.RegisterPayoutServiceHandler(server, &payout.Handler{Temporal: c})
+	m := &master.Handler{Queries: db.New(pool)}
+	adminv1connect.RegisterShipperServiceHandler(server, m)
+	adminv1connect.RegisterDriverServiceHandler(server, m)
+	adminv1connect.RegisterVehicleServiceHandler(server, m)
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, server)
 
