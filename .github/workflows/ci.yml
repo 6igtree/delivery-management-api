@@ -1,0 +1,31 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6 # v1.7.0
+        with:
+          version: 1.76.0
+          setup_only: true
+      - run: go vet ./...
+      - run: go test ./...
+      - run: buf lint
+      - if: github.event_name == 'pull_request'
+        run: buf breaking --against "${{ github.server_url }}/${{ github.repository }}.git#branch=main"
+      - name: Generated code matches the committed code
+        run: |
+          buf generate
+          git add --intent-to-add .
+          git diff --exit-code
