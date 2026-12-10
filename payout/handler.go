@@ -65,10 +65,10 @@ func (h *Handler) ApprovePayout(ctx context.Context, req *adminv1.ApprovePayoutR
 		UpdateID:     UpdateApprove,
 		WaitForStage: client.WorkflowUpdateStageCompleted,
 	})
-	if err == nil {
-		err = u.Get(ctx, nil)
-	}
 	if err != nil {
+		return nil, rpcError(err)
+	}
+	if err := u.Get(ctx, nil); err != nil {
 		return nil, rpcError(err)
 	}
 	p, err := h.payout(ctx, in)
