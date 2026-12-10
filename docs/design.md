@@ -38,23 +38,11 @@ flowchart LR
 
 ## 配送
 
-```mermaid
-stateDiagram-v2
-  [*] --> 受注
-  受注 --> 配車済み
-  配車済み --> 配送中
-  配送中 --> 完了
-  配送中 --> 不在
-  不在 --> 配車済み: 再配達
-  受注 --> キャンセル
-  配車済み --> キャンセル
-  完了 --> [*]
-  キャンセル --> [*]
-```
+受注・配送・運行のデータの形と、配送の状態は [受注と配送の仕様](spec-orders.md) にまとめている。
 
-- 配送の状態は DB に持つ。状態の移り方は上の図の 1 か所で決め、画面や API ごとに条件を書かない
+- 配送の状態は DB に持つ。状態の移り方は 1 か所で決め、画面や API ごとに条件を書かない
 - 状態が変わったら outbox にイベントを書く。完了とキャンセルが仕訳のもとになる
-- Temporal は、待つことが要る部分だけに使う（予定の時間を過ぎても完了しない配送の見張り、再配達の手順）
+- Temporal は、待つことが要る部分だけに使う（定期便から受注を作る処理、予定の時間を過ぎても完了しない配送の見張り、再配達の手順）
 - 配車は、最初は社内の人が手で割り当てる
 
 ## 帳簿
@@ -88,14 +76,15 @@ flowchart LR
 erDiagram
   SHIPPER ||--o{ ORDER : ""
   ORDER ||--|{ DELIVERY : ""
-  DRIVER ||--o{ DELIVERY : ""
-  VEHICLE ||--o{ DELIVERY : ""
+  TRIP ||--o{ DELIVERY : ""
+  DRIVER ||--o{ TRIP : ""
+  VEHICLE ||--o{ TRIP : ""
   DRIVER ||--o{ PAYEE : ""
   PAYEE ||--o{ EXPENSE : ""
   JOURNAL_ENTRY ||--|{ JOURNAL_LINE : ""
 ```
 
-荷主（SHIPPER）、受注（ORDER）、配送（DELIVERY）、ドライバー（DRIVER）、車両（VEHICLE）、支払先（PAYEE）、立替金（EXPENSE）、仕訳（JOURNAL_ENTRY / JOURNAL_LINE）。
+荷主（SHIPPER）、受注（ORDER）、配送（DELIVERY）、運行（TRIP）、ドライバー（DRIVER）、車両（VEHICLE）、支払先（PAYEE）、立替金（EXPENSE）、仕訳（JOURNAL_ENTRY / JOURNAL_LINE）。
 
 - ドライバーと支払先を分ける。同じ人が外注から社員に変わることがあるため
 - 金額は円の整数で持つ
@@ -112,9 +101,8 @@ AWS（ECS Fargate、RDS、Cognito、S3 + CloudFront）。Temporal は Temporal C
 
 ## 決まっていないこと
 
-- 受注の受け方（荷主が画面で入力するか、社内で入力するか、CSV などで取り込むか）
-- 配車のルール（車両や時間の制約、自動で割り当てるか）
-- 完了報告に写真やサインが要るか
+- 不在のあとの再配達の決め方、配車のあとの変更の扱い（[受注と配送の仕様](spec-orders.md)）
+- 配車を自動で行うか
 - 料金の決まり方
 - 売上をいつ計上するか、勘定科目
 - 入金と振込の手段
