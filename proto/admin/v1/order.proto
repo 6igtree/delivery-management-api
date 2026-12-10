@@ -1,0 +1,150 @@
+syntax = "proto3";
+
+package admin.v1;
+
+service OrderService {
+  rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse) {}
+  // Orders with at least one delivery on the date, each with all its deliveries.
+  rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse) {}
+  // Only while the delivery is ORDERED.
+  rpc UpdateDelivery(UpdateDeliveryRequest) returns (UpdateDeliveryResponse) {}
+  rpc ApplyDeliveryEvent(ApplyDeliveryEventRequest) returns (ApplyDeliveryEventResponse) {}
+}
+
+service TripService {
+  rpc CreateTrip(CreateTripRequest) returns (CreateTripResponse) {}
+  rpc ListTrips(ListTripsRequest) returns (ListTripsResponse) {}
+  // Replaces the trip's deliveries with delivery_ids, in that order.
+  rpc SetTripDeliveries(SetTripDeliveriesRequest) returns (SetTripDeliveriesResponse) {}
+}
+
+enum DeliveryStatus {
+  DELIVERY_STATUS_UNSPECIFIED = 0;
+  DELIVERY_STATUS_ORDERED = 1;
+  DELIVERY_STATUS_ASSIGNED = 2;
+  DELIVERY_STATUS_IN_TRANSIT = 3;
+  DELIVERY_STATUS_COMPLETED = 4;
+  DELIVERY_STATUS_ABSENT = 5;
+  DELIVERY_STATUS_CANCELED = 6;
+}
+
+// Assigning and unassigning happen only through SetTripDeliveries.
+enum DeliveryEvent {
+  DELIVERY_EVENT_UNSPECIFIED = 0;
+  DELIVERY_EVENT_LOAD = 1;
+  DELIVERY_EVENT_COMPLETE = 2;
+  DELIVERY_EVENT_ABSENT = 3;
+  DELIVERY_EVENT_CANCEL = 4;
+}
+
+message Place {
+  string name = 1;
+  string address = 2;
+}
+
+message Cargo {
+  string item = 1;
+  int32 quantity = 2;
+  int32 weight_kg = 3;
+}
+
+// What staff enter for one delivery.
+message DeliveryInput {
+  Place pickup = 1;
+  Place dropoff = 2;
+  // YYYY-MM-DD
+  string date = 3;
+  // HH:MM, empty when there is no time window.
+  string time_from = 4;
+  string time_to = 5;
+  Cargo cargo = 6;
+  string vehicle_type_id = 7;
+  string memo = 8;
+}
+
+message Delivery {
+  string id = 1;
+  string order_id = 2;
+  DeliveryInput input = 3;
+  DeliveryStatus status = 4;
+  // Empty unless ASSIGNED or later.
+  string trip_id = 5;
+}
+
+message Order {
+  string id = 1;
+  string shipper_id = 2;
+  repeated Delivery deliveries = 3;
+}
+
+message Trip {
+  string id = 1;
+  // YYYY-MM-DD
+  string date = 2;
+  string vehicle_id = 3;
+  string driver_id = 4;
+  // In visiting order.
+  repeated string delivery_ids = 5;
+}
+
+message CreateOrderRequest {
+  string shipper_id = 1;
+  repeated DeliveryInput deliveries = 2;
+}
+
+message CreateOrderResponse {
+  Order order = 1;
+}
+
+message ListOrdersRequest {
+  string date = 1;
+}
+
+message ListOrdersResponse {
+  repeated Order orders = 1;
+}
+
+message UpdateDeliveryRequest {
+  string id = 1;
+  DeliveryInput input = 2;
+}
+
+message UpdateDeliveryResponse {
+  Delivery delivery = 1;
+}
+
+message ApplyDeliveryEventRequest {
+  string id = 1;
+  DeliveryEvent event = 2;
+}
+
+message ApplyDeliveryEventResponse {
+  Delivery delivery = 1;
+}
+
+message CreateTripRequest {
+  string date = 1;
+  string vehicle_id = 2;
+  string driver_id = 3;
+}
+
+message CreateTripResponse {
+  Trip trip = 1;
+}
+
+message ListTripsRequest {
+  string date = 1;
+}
+
+message ListTripsResponse {
+  repeated Trip trips = 1;
+}
+
+message SetTripDeliveriesRequest {
+  string trip_id = 1;
+  repeated string delivery_ids = 2;
+}
+
+message SetTripDeliveriesResponse {
+  Trip trip = 1;
+}
