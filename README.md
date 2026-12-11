@@ -22,4 +22,6 @@ go run ./cmd/api            # http://localhost:8080
 
 試すとき：`curl -H 'Content-Type: application/json' -d '{"key":{"payeeId":"p-001","closingDate":"2026-12-31"}}' localhost:8080/admin.v1.PayoutService/StartPayout`
 
+画面を確かめるときは `go run ./cmd/seed` で、今日（日本時間）の忙しい 1 日分の架空のデータを開発用の DB に入れる。日付は `-date 2026-12-11` で変えられ、同じ日付でもう一度動かすとその日の分を入れ直す。`-reset` を付けると、先にすべての表を空にする。手元の DB `delivery` 以外には書き込まない。
+
 proto を変えたら `buf generate` で `gen/` を作り直す。表を変えるときは `db/migrations` にファイルを足し、上の goose のコマンドで反映する。`db/migrations` か `db/queries` の SQL を変えたら `go tool sqlc generate` で `db/` を作り直す。テストは DB を起動してから `go test ./...`。テストは同じ Postgres に別の DB `delivery_test` を作って表も作るので、開発用の DB `delivery` には書き込まない。待ち受けポート・DB の接続先・Temporal の接続先・API を呼んでよい画面の URL は、環境変数 `PORT`・`DATABASE_URL`・`TEMPORAL_ADDRESS`・`ALLOWED_ORIGINS` で変えられる。
