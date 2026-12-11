@@ -127,9 +127,11 @@ func (x *Driver) GetName() string {
 
 // 2t, 4t, refrigerated, ...
 type VehicleType struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name  string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// Maximum load in kg. 0 means not set yet.
+	CapacityKg    int32 `protobuf:"varint,3,opt,name=capacity_kg,json=capacityKg,proto3" json:"capacity_kg,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -176,6 +178,13 @@ func (x *VehicleType) GetName() string {
 		return x.Name
 	}
 	return ""
+}
+
+func (x *VehicleType) GetCapacityKg() int32 {
+	if x != nil {
+		return x.CapacityKg
+	}
+	return 0
 }
 
 type Vehicle struct {
@@ -754,6 +763,7 @@ func (x *UpdateDriverResponse) GetDriver() *Driver {
 type CreateVehicleTypeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	CapacityKg    int32                  `protobuf:"varint,2,opt,name=capacity_kg,json=capacityKg,proto3" json:"capacity_kg,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -793,6 +803,13 @@ func (x *CreateVehicleTypeRequest) GetName() string {
 		return x.Name
 	}
 	return ""
+}
+
+func (x *CreateVehicleTypeRequest) GetCapacityKg() int32 {
+	if x != nil {
+		return x.CapacityKg
+	}
+	return 0
 }
 
 type CreateVehicleTypeResponse struct {
@@ -1281,10 +1298,12 @@ const file_admin_v1_master_proto_rawDesc = "" +
 	"\x04name\x18\x02 \x01(\tR\x04name\",\n" +
 	"\x06Driver\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"1\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"R\n" +
 	"\vVehicleType\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"U\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1f\n" +
+	"\vcapacity_kg\x18\x03 \x01(\x05R\n" +
+	"capacityKg\"U\n" +
 	"\aVehicle\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12&\n" +
@@ -1310,9 +1329,11 @@ const file_admin_v1_master_proto_rawDesc = "" +
 	"\x13UpdateDriverRequest\x12(\n" +
 	"\x06driver\x18\x01 \x01(\v2\x10.admin.v1.DriverR\x06driver\"@\n" +
 	"\x14UpdateDriverResponse\x12(\n" +
-	"\x06driver\x18\x01 \x01(\v2\x10.admin.v1.DriverR\x06driver\".\n" +
+	"\x06driver\x18\x01 \x01(\v2\x10.admin.v1.DriverR\x06driver\"O\n" +
 	"\x18CreateVehicleTypeRequest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"U\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1f\n" +
+	"\vcapacity_kg\x18\x02 \x01(\x05R\n" +
+	"capacityKg\"U\n" +
 	"\x19CreateVehicleTypeResponse\x128\n" +
 	"\fvehicle_type\x18\x01 \x01(\v2\x15.admin.v1.VehicleTypeR\vvehicleType\"\x19\n" +
 	"\x17ListVehicleTypesRequest\"V\n" +

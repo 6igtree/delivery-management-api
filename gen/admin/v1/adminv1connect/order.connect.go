@@ -246,7 +246,7 @@ var (
 type TripServiceClient interface {
 	CreateTrip(context.Context, *v1.CreateTripRequest) (*v1.CreateTripResponse, error)
 	ListTrips(context.Context, *v1.ListTripsRequest) (*v1.ListTripsResponse, error)
-	// Replaces the trip's deliveries with delivery_ids, in that order.
+	// Replaces the trip's stops with the given ones, in that order.
 	SetTripDeliveries(context.Context, *v1.SetTripDeliveriesRequest) (*v1.SetTripDeliveriesResponse, error)
 }
 
@@ -260,7 +260,7 @@ func NewTripServiceClient(client *connect.Client) TripServiceClient {
 type TripServiceHandler interface {
 	CreateTrip(context.Context, *v1.CreateTripRequest) (*v1.CreateTripResponse, error)
 	ListTrips(context.Context, *v1.ListTripsRequest) (*v1.ListTripsResponse, error)
-	// Replaces the trip's deliveries with delivery_ids, in that order.
+	// Replaces the trip's stops with the given ones, in that order.
 	SetTripDeliveries(context.Context, *v1.SetTripDeliveriesRequest) (*v1.SetTripDeliveriesResponse, error)
 }
 

@@ -360,7 +360,12 @@ type Delivery struct {
 	Input   *DeliveryInput         `protobuf:"bytes,3,opt,name=input,proto3" json:"input,omitempty"`
 	Status  DeliveryStatus         `protobuf:"varint,4,opt,name=status,proto3,enum=admin.v1.DeliveryStatus" json:"status,omitempty"`
 	// Empty unless ASSIGNED or later.
-	TripId        string `protobuf:"bytes,5,opt,name=trip_id,json=tripId,proto3" json:"trip_id,omitempty"`
+	TripId string `protobuf:"bytes,5,opt,name=trip_id,json=tripId,proto3" json:"trip_id,omitempty"`
+	// HH:MM, set while the delivery is on a trip.
+	PlannedStart string `protobuf:"bytes,6,opt,name=planned_start,json=plannedStart,proto3" json:"planned_start,omitempty"`
+	PlannedEnd   string `protobuf:"bytes,7,opt,name=planned_end,json=plannedEnd,proto3" json:"planned_end,omitempty"`
+	// Events the delivery accepts in its current status.
+	AllowedEvents []DeliveryEvent `protobuf:"varint,8,rep,packed,name=allowed_events,json=allowedEvents,proto3,enum=admin.v1.DeliveryEvent" json:"allowed_events,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -428,6 +433,27 @@ func (x *Delivery) GetTripId() string {
 		return x.TripId
 	}
 	return ""
+}
+
+func (x *Delivery) GetPlannedStart() string {
+	if x != nil {
+		return x.PlannedStart
+	}
+	return ""
+}
+
+func (x *Delivery) GetPlannedEnd() string {
+	if x != nil {
+		return x.PlannedEnd
+	}
+	return ""
+}
+
+func (x *Delivery) GetAllowedEvents() []DeliveryEvent {
+	if x != nil {
+		return x.AllowedEvents
+	}
+	return nil
 }
 
 type Order struct {
@@ -498,7 +524,7 @@ type Trip struct {
 	VehicleId string `protobuf:"bytes,3,opt,name=vehicle_id,json=vehicleId,proto3" json:"vehicle_id,omitempty"`
 	DriverId  string `protobuf:"bytes,4,opt,name=driver_id,json=driverId,proto3" json:"driver_id,omitempty"`
 	// In visiting order.
-	DeliveryIds   []string `protobuf:"bytes,5,rep,name=delivery_ids,json=deliveryIds,proto3" json:"delivery_ids,omitempty"`
+	Stops         []*TripStop `protobuf:"bytes,5,rep,name=stops,proto3" json:"stops,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -561,11 +587,73 @@ func (x *Trip) GetDriverId() string {
 	return ""
 }
 
-func (x *Trip) GetDeliveryIds() []string {
+func (x *Trip) GetStops() []*TripStop {
 	if x != nil {
-		return x.DeliveryIds
+		return x.Stops
 	}
 	return nil
+}
+
+type TripStop struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	DeliveryId string                 `protobuf:"bytes,1,opt,name=delivery_id,json=deliveryId,proto3" json:"delivery_id,omitempty"`
+	// HH:MM. Empty in a request means: start at the end of the previous stop
+	// or at the delivery's time_from, whichever is later, and last 60 minutes.
+	PlannedStart  string `protobuf:"bytes,2,opt,name=planned_start,json=plannedStart,proto3" json:"planned_start,omitempty"`
+	PlannedEnd    string `protobuf:"bytes,3,opt,name=planned_end,json=plannedEnd,proto3" json:"planned_end,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TripStop) Reset() {
+	*x = TripStop{}
+	mi := &file_admin_v1_order_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TripStop) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TripStop) ProtoMessage() {}
+
+func (x *TripStop) ProtoReflect() protoreflect.Message {
+	mi := &file_admin_v1_order_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TripStop.ProtoReflect.Descriptor instead.
+func (*TripStop) Descriptor() ([]byte, []int) {
+	return file_admin_v1_order_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *TripStop) GetDeliveryId() string {
+	if x != nil {
+		return x.DeliveryId
+	}
+	return ""
+}
+
+func (x *TripStop) GetPlannedStart() string {
+	if x != nil {
+		return x.PlannedStart
+	}
+	return ""
+}
+
+func (x *TripStop) GetPlannedEnd() string {
+	if x != nil {
+		return x.PlannedEnd
+	}
+	return ""
 }
 
 type CreateOrderRequest struct {
@@ -578,7 +666,7 @@ type CreateOrderRequest struct {
 
 func (x *CreateOrderRequest) Reset() {
 	*x = CreateOrderRequest{}
-	mi := &file_admin_v1_order_proto_msgTypes[6]
+	mi := &file_admin_v1_order_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -590,7 +678,7 @@ func (x *CreateOrderRequest) String() string {
 func (*CreateOrderRequest) ProtoMessage() {}
 
 func (x *CreateOrderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_order_proto_msgTypes[6]
+	mi := &file_admin_v1_order_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -603,7 +691,7 @@ func (x *CreateOrderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateOrderRequest.ProtoReflect.Descriptor instead.
 func (*CreateOrderRequest) Descriptor() ([]byte, []int) {
-	return file_admin_v1_order_proto_rawDescGZIP(), []int{6}
+	return file_admin_v1_order_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CreateOrderRequest) GetShipperId() string {
@@ -629,7 +717,7 @@ type CreateOrderResponse struct {
 
 func (x *CreateOrderResponse) Reset() {
 	*x = CreateOrderResponse{}
-	mi := &file_admin_v1_order_proto_msgTypes[7]
+	mi := &file_admin_v1_order_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -641,7 +729,7 @@ func (x *CreateOrderResponse) String() string {
 func (*CreateOrderResponse) ProtoMessage() {}
 
 func (x *CreateOrderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_order_proto_msgTypes[7]
+	mi := &file_admin_v1_order_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -654,7 +742,7 @@ func (x *CreateOrderResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateOrderResponse.ProtoReflect.Descriptor instead.
 func (*CreateOrderResponse) Descriptor() ([]byte, []int) {
-	return file_admin_v1_order_proto_rawDescGZIP(), []int{7}
+	return file_admin_v1_order_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *CreateOrderResponse) GetOrder() *Order {
@@ -673,7 +761,7 @@ type ListOrdersRequest struct {
 
 func (x *ListOrdersRequest) Reset() {
 	*x = ListOrdersRequest{}
-	mi := &file_admin_v1_order_proto_msgTypes[8]
+	mi := &file_admin_v1_order_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -685,7 +773,7 @@ func (x *ListOrdersRequest) String() string {
 func (*ListOrdersRequest) ProtoMessage() {}
 
 func (x *ListOrdersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_order_proto_msgTypes[8]
+	mi := &file_admin_v1_order_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -698,7 +786,7 @@ func (x *ListOrdersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOrdersRequest.ProtoReflect.Descriptor instead.
 func (*ListOrdersRequest) Descriptor() ([]byte, []int) {
-	return file_admin_v1_order_proto_rawDescGZIP(), []int{8}
+	return file_admin_v1_order_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ListOrdersRequest) GetDate() string {
@@ -717,7 +805,7 @@ type ListOrdersResponse struct {
 
 func (x *ListOrdersResponse) Reset() {
 	*x = ListOrdersResponse{}
-	mi := &file_admin_v1_order_proto_msgTypes[9]
+	mi := &file_admin_v1_order_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -729,7 +817,7 @@ func (x *ListOrdersResponse) String() string {
 func (*ListOrdersResponse) ProtoMessage() {}
 
 func (x *ListOrdersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_order_proto_msgTypes[9]
+	mi := &file_admin_v1_order_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -742,7 +830,7 @@ func (x *ListOrdersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOrdersResponse.ProtoReflect.Descriptor instead.
 func (*ListOrdersResponse) Descriptor() ([]byte, []int) {
-	return file_admin_v1_order_proto_rawDescGZIP(), []int{9}
+	return file_admin_v1_order_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ListOrdersResponse) GetOrders() []*Order {
@@ -762,7 +850,7 @@ type UpdateDeliveryRequest struct {
 
 func (x *UpdateDeliveryRequest) Reset() {
 	*x = UpdateDeliveryRequest{}
-	mi := &file_admin_v1_order_proto_msgTypes[10]
+	mi := &file_admin_v1_order_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -774,7 +862,7 @@ func (x *UpdateDeliveryRequest) String() string {
 func (*UpdateDeliveryRequest) ProtoMessage() {}
 
 func (x *UpdateDeliveryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_order_proto_msgTypes[10]
+	mi := &file_admin_v1_order_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -787,7 +875,7 @@ func (x *UpdateDeliveryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateDeliveryRequest.ProtoReflect.Descriptor instead.
 func (*UpdateDeliveryRequest) Descriptor() ([]byte, []int) {
-	return file_admin_v1_order_proto_rawDescGZIP(), []int{10}
+	return file_admin_v1_order_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UpdateDeliveryRequest) GetId() string {
@@ -813,7 +901,7 @@ type UpdateDeliveryResponse struct {
 
 func (x *UpdateDeliveryResponse) Reset() {
 	*x = UpdateDeliveryResponse{}
-	mi := &file_admin_v1_order_proto_msgTypes[11]
+	mi := &file_admin_v1_order_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -825,7 +913,7 @@ func (x *UpdateDeliveryResponse) String() string {
 func (*UpdateDeliveryResponse) ProtoMessage() {}
 
 func (x *UpdateDeliveryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_order_proto_msgTypes[11]
+	mi := &file_admin_v1_order_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -838,7 +926,7 @@ func (x *UpdateDeliveryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateDeliveryResponse.ProtoReflect.Descriptor instead.
 func (*UpdateDeliveryResponse) Descriptor() ([]byte, []int) {
-	return file_admin_v1_order_proto_rawDescGZIP(), []int{11}
+	return file_admin_v1_order_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *UpdateDeliveryResponse) GetDelivery() *Delivery {
@@ -858,7 +946,7 @@ type ApplyDeliveryEventRequest struct {
 
 func (x *ApplyDeliveryEventRequest) Reset() {
 	*x = ApplyDeliveryEventRequest{}
-	mi := &file_admin_v1_order_proto_msgTypes[12]
+	mi := &file_admin_v1_order_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -870,7 +958,7 @@ func (x *ApplyDeliveryEventRequest) String() string {
 func (*ApplyDeliveryEventRequest) ProtoMessage() {}
 
 func (x *ApplyDeliveryEventRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_order_proto_msgTypes[12]
+	mi := &file_admin_v1_order_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -883,7 +971,7 @@ func (x *ApplyDeliveryEventRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyDeliveryEventRequest.ProtoReflect.Descriptor instead.
 func (*ApplyDeliveryEventRequest) Descriptor() ([]byte, []int) {
-	return file_admin_v1_order_proto_rawDescGZIP(), []int{12}
+	return file_admin_v1_order_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ApplyDeliveryEventRequest) GetId() string {
@@ -909,7 +997,7 @@ type ApplyDeliveryEventResponse struct {
 
 func (x *ApplyDeliveryEventResponse) Reset() {
 	*x = ApplyDeliveryEventResponse{}
-	mi := &file_admin_v1_order_proto_msgTypes[13]
+	mi := &file_admin_v1_order_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -921,7 +1009,7 @@ func (x *ApplyDeliveryEventResponse) String() string {
 func (*ApplyDeliveryEventResponse) ProtoMessage() {}
 
 func (x *ApplyDeliveryEventResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_order_proto_msgTypes[13]
+	mi := &file_admin_v1_order_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -934,7 +1022,7 @@ func (x *ApplyDeliveryEventResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyDeliveryEventResponse.ProtoReflect.Descriptor instead.
 func (*ApplyDeliveryEventResponse) Descriptor() ([]byte, []int) {
-	return file_admin_v1_order_proto_rawDescGZIP(), []int{13}
+	return file_admin_v1_order_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ApplyDeliveryEventResponse) GetDelivery() *Delivery {
@@ -955,7 +1043,7 @@ type CreateTripRequest struct {
 
 func (x *CreateTripRequest) Reset() {
 	*x = CreateTripRequest{}
-	mi := &file_admin_v1_order_proto_msgTypes[14]
+	mi := &file_admin_v1_order_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -967,7 +1055,7 @@ func (x *CreateTripRequest) String() string {
 func (*CreateTripRequest) ProtoMessage() {}
 
 func (x *CreateTripRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_order_proto_msgTypes[14]
+	mi := &file_admin_v1_order_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -980,7 +1068,7 @@ func (x *CreateTripRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTripRequest.ProtoReflect.Descriptor instead.
 func (*CreateTripRequest) Descriptor() ([]byte, []int) {
-	return file_admin_v1_order_proto_rawDescGZIP(), []int{14}
+	return file_admin_v1_order_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CreateTripRequest) GetDate() string {
@@ -1013,7 +1101,7 @@ type CreateTripResponse struct {
 
 func (x *CreateTripResponse) Reset() {
 	*x = CreateTripResponse{}
-	mi := &file_admin_v1_order_proto_msgTypes[15]
+	mi := &file_admin_v1_order_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1025,7 +1113,7 @@ func (x *CreateTripResponse) String() string {
 func (*CreateTripResponse) ProtoMessage() {}
 
 func (x *CreateTripResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_order_proto_msgTypes[15]
+	mi := &file_admin_v1_order_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1038,7 +1126,7 @@ func (x *CreateTripResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTripResponse.ProtoReflect.Descriptor instead.
 func (*CreateTripResponse) Descriptor() ([]byte, []int) {
-	return file_admin_v1_order_proto_rawDescGZIP(), []int{15}
+	return file_admin_v1_order_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *CreateTripResponse) GetTrip() *Trip {
@@ -1057,7 +1145,7 @@ type ListTripsRequest struct {
 
 func (x *ListTripsRequest) Reset() {
 	*x = ListTripsRequest{}
-	mi := &file_admin_v1_order_proto_msgTypes[16]
+	mi := &file_admin_v1_order_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1069,7 +1157,7 @@ func (x *ListTripsRequest) String() string {
 func (*ListTripsRequest) ProtoMessage() {}
 
 func (x *ListTripsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_order_proto_msgTypes[16]
+	mi := &file_admin_v1_order_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1082,7 +1170,7 @@ func (x *ListTripsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTripsRequest.ProtoReflect.Descriptor instead.
 func (*ListTripsRequest) Descriptor() ([]byte, []int) {
-	return file_admin_v1_order_proto_rawDescGZIP(), []int{16}
+	return file_admin_v1_order_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ListTripsRequest) GetDate() string {
@@ -1101,7 +1189,7 @@ type ListTripsResponse struct {
 
 func (x *ListTripsResponse) Reset() {
 	*x = ListTripsResponse{}
-	mi := &file_admin_v1_order_proto_msgTypes[17]
+	mi := &file_admin_v1_order_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1113,7 +1201,7 @@ func (x *ListTripsResponse) String() string {
 func (*ListTripsResponse) ProtoMessage() {}
 
 func (x *ListTripsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_order_proto_msgTypes[17]
+	mi := &file_admin_v1_order_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1126,7 +1214,7 @@ func (x *ListTripsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTripsResponse.ProtoReflect.Descriptor instead.
 func (*ListTripsResponse) Descriptor() ([]byte, []int) {
-	return file_admin_v1_order_proto_rawDescGZIP(), []int{17}
+	return file_admin_v1_order_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ListTripsResponse) GetTrips() []*Trip {
@@ -1139,14 +1227,14 @@ func (x *ListTripsResponse) GetTrips() []*Trip {
 type SetTripDeliveriesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	TripId        string                 `protobuf:"bytes,1,opt,name=trip_id,json=tripId,proto3" json:"trip_id,omitempty"`
-	DeliveryIds   []string               `protobuf:"bytes,2,rep,name=delivery_ids,json=deliveryIds,proto3" json:"delivery_ids,omitempty"`
+	Stops         []*TripStop            `protobuf:"bytes,2,rep,name=stops,proto3" json:"stops,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SetTripDeliveriesRequest) Reset() {
 	*x = SetTripDeliveriesRequest{}
-	mi := &file_admin_v1_order_proto_msgTypes[18]
+	mi := &file_admin_v1_order_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1158,7 +1246,7 @@ func (x *SetTripDeliveriesRequest) String() string {
 func (*SetTripDeliveriesRequest) ProtoMessage() {}
 
 func (x *SetTripDeliveriesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_order_proto_msgTypes[18]
+	mi := &file_admin_v1_order_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1171,7 +1259,7 @@ func (x *SetTripDeliveriesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetTripDeliveriesRequest.ProtoReflect.Descriptor instead.
 func (*SetTripDeliveriesRequest) Descriptor() ([]byte, []int) {
-	return file_admin_v1_order_proto_rawDescGZIP(), []int{18}
+	return file_admin_v1_order_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SetTripDeliveriesRequest) GetTripId() string {
@@ -1181,9 +1269,9 @@ func (x *SetTripDeliveriesRequest) GetTripId() string {
 	return ""
 }
 
-func (x *SetTripDeliveriesRequest) GetDeliveryIds() []string {
+func (x *SetTripDeliveriesRequest) GetStops() []*TripStop {
 	if x != nil {
-		return x.DeliveryIds
+		return x.Stops
 	}
 	return nil
 }
@@ -1197,7 +1285,7 @@ type SetTripDeliveriesResponse struct {
 
 func (x *SetTripDeliveriesResponse) Reset() {
 	*x = SetTripDeliveriesResponse{}
-	mi := &file_admin_v1_order_proto_msgTypes[19]
+	mi := &file_admin_v1_order_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1209,7 +1297,7 @@ func (x *SetTripDeliveriesResponse) String() string {
 func (*SetTripDeliveriesResponse) ProtoMessage() {}
 
 func (x *SetTripDeliveriesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_admin_v1_order_proto_msgTypes[19]
+	mi := &file_admin_v1_order_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1222,7 +1310,7 @@ func (x *SetTripDeliveriesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetTripDeliveriesResponse.ProtoReflect.Descriptor instead.
 func (*SetTripDeliveriesResponse) Descriptor() ([]byte, []int) {
-	return file_admin_v1_order_proto_rawDescGZIP(), []int{19}
+	return file_admin_v1_order_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SetTripDeliveriesResponse) GetTrip() *Trip {
@@ -1252,27 +1340,37 @@ const file_admin_v1_order_proto_rawDesc = "" +
 	"\atime_to\x18\x05 \x01(\tR\x06timeTo\x12%\n" +
 	"\x05cargo\x18\x06 \x01(\v2\x0f.admin.v1.CargoR\x05cargo\x12&\n" +
 	"\x0fvehicle_type_id\x18\a \x01(\tR\rvehicleTypeId\x12\x12\n" +
-	"\x04memo\x18\b \x01(\tR\x04memo\"\xaf\x01\n" +
+	"\x04memo\x18\b \x01(\tR\x04memo\"\xb5\x02\n" +
 	"\bDelivery\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
 	"\border_id\x18\x02 \x01(\tR\aorderId\x12-\n" +
 	"\x05input\x18\x03 \x01(\v2\x17.admin.v1.DeliveryInputR\x05input\x120\n" +
 	"\x06status\x18\x04 \x01(\x0e2\x18.admin.v1.DeliveryStatusR\x06status\x12\x17\n" +
-	"\atrip_id\x18\x05 \x01(\tR\x06tripId\"j\n" +
+	"\atrip_id\x18\x05 \x01(\tR\x06tripId\x12#\n" +
+	"\rplanned_start\x18\x06 \x01(\tR\fplannedStart\x12\x1f\n" +
+	"\vplanned_end\x18\a \x01(\tR\n" +
+	"plannedEnd\x12>\n" +
+	"\x0eallowed_events\x18\b \x03(\x0e2\x17.admin.v1.DeliveryEventR\rallowedEvents\"j\n" +
 	"\x05Order\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
 	"shipper_id\x18\x02 \x01(\tR\tshipperId\x122\n" +
 	"\n" +
 	"deliveries\x18\x03 \x03(\v2\x12.admin.v1.DeliveryR\n" +
-	"deliveries\"\x89\x01\n" +
+	"deliveries\"\x90\x01\n" +
 	"\x04Trip\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04date\x18\x02 \x01(\tR\x04date\x12\x1d\n" +
 	"\n" +
 	"vehicle_id\x18\x03 \x01(\tR\tvehicleId\x12\x1b\n" +
-	"\tdriver_id\x18\x04 \x01(\tR\bdriverId\x12!\n" +
-	"\fdelivery_ids\x18\x05 \x03(\tR\vdeliveryIds\"l\n" +
+	"\tdriver_id\x18\x04 \x01(\tR\bdriverId\x12(\n" +
+	"\x05stops\x18\x05 \x03(\v2\x12.admin.v1.TripStopR\x05stops\"q\n" +
+	"\bTripStop\x12\x1f\n" +
+	"\vdelivery_id\x18\x01 \x01(\tR\n" +
+	"deliveryId\x12#\n" +
+	"\rplanned_start\x18\x02 \x01(\tR\fplannedStart\x12\x1f\n" +
+	"\vplanned_end\x18\x03 \x01(\tR\n" +
+	"plannedEnd\"l\n" +
 	"\x12CreateOrderRequest\x12\x1d\n" +
 	"\n" +
 	"shipper_id\x18\x01 \x01(\tR\tshipperId\x127\n" +
@@ -1305,10 +1403,10 @@ const file_admin_v1_order_proto_rawDesc = "" +
 	"\x10ListTripsRequest\x12\x12\n" +
 	"\x04date\x18\x01 \x01(\tR\x04date\"9\n" +
 	"\x11ListTripsResponse\x12$\n" +
-	"\x05trips\x18\x01 \x03(\v2\x0e.admin.v1.TripR\x05trips\"V\n" +
+	"\x05trips\x18\x01 \x03(\v2\x0e.admin.v1.TripR\x05trips\"]\n" +
 	"\x18SetTripDeliveriesRequest\x12\x17\n" +
-	"\atrip_id\x18\x01 \x01(\tR\x06tripId\x12!\n" +
-	"\fdelivery_ids\x18\x02 \x03(\tR\vdeliveryIds\"?\n" +
+	"\atrip_id\x18\x01 \x01(\tR\x06tripId\x12(\n" +
+	"\x05stops\x18\x02 \x03(\v2\x12.admin.v1.TripStopR\x05stops\"?\n" +
 	"\x19SetTripDeliveriesResponse\x12\"\n" +
 	"\x04trip\x18\x01 \x01(\v2\x0e.admin.v1.TripR\x04trip*\xe5\x01\n" +
 	"\x0eDeliveryStatus\x12\x1f\n" +
@@ -1352,7 +1450,7 @@ func file_admin_v1_order_proto_rawDescGZIP() []byte {
 }
 
 var file_admin_v1_order_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_admin_v1_order_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_admin_v1_order_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_admin_v1_order_proto_goTypes = []any{
 	(DeliveryStatus)(0),                // 0: admin.v1.DeliveryStatus
 	(DeliveryEvent)(0),                 // 1: admin.v1.DeliveryEvent
@@ -1362,20 +1460,21 @@ var file_admin_v1_order_proto_goTypes = []any{
 	(*Delivery)(nil),                   // 5: admin.v1.Delivery
 	(*Order)(nil),                      // 6: admin.v1.Order
 	(*Trip)(nil),                       // 7: admin.v1.Trip
-	(*CreateOrderRequest)(nil),         // 8: admin.v1.CreateOrderRequest
-	(*CreateOrderResponse)(nil),        // 9: admin.v1.CreateOrderResponse
-	(*ListOrdersRequest)(nil),          // 10: admin.v1.ListOrdersRequest
-	(*ListOrdersResponse)(nil),         // 11: admin.v1.ListOrdersResponse
-	(*UpdateDeliveryRequest)(nil),      // 12: admin.v1.UpdateDeliveryRequest
-	(*UpdateDeliveryResponse)(nil),     // 13: admin.v1.UpdateDeliveryResponse
-	(*ApplyDeliveryEventRequest)(nil),  // 14: admin.v1.ApplyDeliveryEventRequest
-	(*ApplyDeliveryEventResponse)(nil), // 15: admin.v1.ApplyDeliveryEventResponse
-	(*CreateTripRequest)(nil),          // 16: admin.v1.CreateTripRequest
-	(*CreateTripResponse)(nil),         // 17: admin.v1.CreateTripResponse
-	(*ListTripsRequest)(nil),           // 18: admin.v1.ListTripsRequest
-	(*ListTripsResponse)(nil),          // 19: admin.v1.ListTripsResponse
-	(*SetTripDeliveriesRequest)(nil),   // 20: admin.v1.SetTripDeliveriesRequest
-	(*SetTripDeliveriesResponse)(nil),  // 21: admin.v1.SetTripDeliveriesResponse
+	(*TripStop)(nil),                   // 8: admin.v1.TripStop
+	(*CreateOrderRequest)(nil),         // 9: admin.v1.CreateOrderRequest
+	(*CreateOrderResponse)(nil),        // 10: admin.v1.CreateOrderResponse
+	(*ListOrdersRequest)(nil),          // 11: admin.v1.ListOrdersRequest
+	(*ListOrdersResponse)(nil),         // 12: admin.v1.ListOrdersResponse
+	(*UpdateDeliveryRequest)(nil),      // 13: admin.v1.UpdateDeliveryRequest
+	(*UpdateDeliveryResponse)(nil),     // 14: admin.v1.UpdateDeliveryResponse
+	(*ApplyDeliveryEventRequest)(nil),  // 15: admin.v1.ApplyDeliveryEventRequest
+	(*ApplyDeliveryEventResponse)(nil), // 16: admin.v1.ApplyDeliveryEventResponse
+	(*CreateTripRequest)(nil),          // 17: admin.v1.CreateTripRequest
+	(*CreateTripResponse)(nil),         // 18: admin.v1.CreateTripResponse
+	(*ListTripsRequest)(nil),           // 19: admin.v1.ListTripsRequest
+	(*ListTripsResponse)(nil),          // 20: admin.v1.ListTripsResponse
+	(*SetTripDeliveriesRequest)(nil),   // 21: admin.v1.SetTripDeliveriesRequest
+	(*SetTripDeliveriesResponse)(nil),  // 22: admin.v1.SetTripDeliveriesResponse
 }
 var file_admin_v1_order_proto_depIdxs = []int32{
 	2,  // 0: admin.v1.DeliveryInput.pickup:type_name -> admin.v1.Place
@@ -1383,36 +1482,39 @@ var file_admin_v1_order_proto_depIdxs = []int32{
 	3,  // 2: admin.v1.DeliveryInput.cargo:type_name -> admin.v1.Cargo
 	4,  // 3: admin.v1.Delivery.input:type_name -> admin.v1.DeliveryInput
 	0,  // 4: admin.v1.Delivery.status:type_name -> admin.v1.DeliveryStatus
-	5,  // 5: admin.v1.Order.deliveries:type_name -> admin.v1.Delivery
-	4,  // 6: admin.v1.CreateOrderRequest.deliveries:type_name -> admin.v1.DeliveryInput
-	6,  // 7: admin.v1.CreateOrderResponse.order:type_name -> admin.v1.Order
-	6,  // 8: admin.v1.ListOrdersResponse.orders:type_name -> admin.v1.Order
-	4,  // 9: admin.v1.UpdateDeliveryRequest.input:type_name -> admin.v1.DeliveryInput
-	5,  // 10: admin.v1.UpdateDeliveryResponse.delivery:type_name -> admin.v1.Delivery
-	1,  // 11: admin.v1.ApplyDeliveryEventRequest.event:type_name -> admin.v1.DeliveryEvent
-	5,  // 12: admin.v1.ApplyDeliveryEventResponse.delivery:type_name -> admin.v1.Delivery
-	7,  // 13: admin.v1.CreateTripResponse.trip:type_name -> admin.v1.Trip
-	7,  // 14: admin.v1.ListTripsResponse.trips:type_name -> admin.v1.Trip
-	7,  // 15: admin.v1.SetTripDeliveriesResponse.trip:type_name -> admin.v1.Trip
-	8,  // 16: admin.v1.OrderService.CreateOrder:input_type -> admin.v1.CreateOrderRequest
-	10, // 17: admin.v1.OrderService.ListOrders:input_type -> admin.v1.ListOrdersRequest
-	12, // 18: admin.v1.OrderService.UpdateDelivery:input_type -> admin.v1.UpdateDeliveryRequest
-	14, // 19: admin.v1.OrderService.ApplyDeliveryEvent:input_type -> admin.v1.ApplyDeliveryEventRequest
-	16, // 20: admin.v1.TripService.CreateTrip:input_type -> admin.v1.CreateTripRequest
-	18, // 21: admin.v1.TripService.ListTrips:input_type -> admin.v1.ListTripsRequest
-	20, // 22: admin.v1.TripService.SetTripDeliveries:input_type -> admin.v1.SetTripDeliveriesRequest
-	9,  // 23: admin.v1.OrderService.CreateOrder:output_type -> admin.v1.CreateOrderResponse
-	11, // 24: admin.v1.OrderService.ListOrders:output_type -> admin.v1.ListOrdersResponse
-	13, // 25: admin.v1.OrderService.UpdateDelivery:output_type -> admin.v1.UpdateDeliveryResponse
-	15, // 26: admin.v1.OrderService.ApplyDeliveryEvent:output_type -> admin.v1.ApplyDeliveryEventResponse
-	17, // 27: admin.v1.TripService.CreateTrip:output_type -> admin.v1.CreateTripResponse
-	19, // 28: admin.v1.TripService.ListTrips:output_type -> admin.v1.ListTripsResponse
-	21, // 29: admin.v1.TripService.SetTripDeliveries:output_type -> admin.v1.SetTripDeliveriesResponse
-	23, // [23:30] is the sub-list for method output_type
-	16, // [16:23] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	1,  // 5: admin.v1.Delivery.allowed_events:type_name -> admin.v1.DeliveryEvent
+	5,  // 6: admin.v1.Order.deliveries:type_name -> admin.v1.Delivery
+	8,  // 7: admin.v1.Trip.stops:type_name -> admin.v1.TripStop
+	4,  // 8: admin.v1.CreateOrderRequest.deliveries:type_name -> admin.v1.DeliveryInput
+	6,  // 9: admin.v1.CreateOrderResponse.order:type_name -> admin.v1.Order
+	6,  // 10: admin.v1.ListOrdersResponse.orders:type_name -> admin.v1.Order
+	4,  // 11: admin.v1.UpdateDeliveryRequest.input:type_name -> admin.v1.DeliveryInput
+	5,  // 12: admin.v1.UpdateDeliveryResponse.delivery:type_name -> admin.v1.Delivery
+	1,  // 13: admin.v1.ApplyDeliveryEventRequest.event:type_name -> admin.v1.DeliveryEvent
+	5,  // 14: admin.v1.ApplyDeliveryEventResponse.delivery:type_name -> admin.v1.Delivery
+	7,  // 15: admin.v1.CreateTripResponse.trip:type_name -> admin.v1.Trip
+	7,  // 16: admin.v1.ListTripsResponse.trips:type_name -> admin.v1.Trip
+	8,  // 17: admin.v1.SetTripDeliveriesRequest.stops:type_name -> admin.v1.TripStop
+	7,  // 18: admin.v1.SetTripDeliveriesResponse.trip:type_name -> admin.v1.Trip
+	9,  // 19: admin.v1.OrderService.CreateOrder:input_type -> admin.v1.CreateOrderRequest
+	11, // 20: admin.v1.OrderService.ListOrders:input_type -> admin.v1.ListOrdersRequest
+	13, // 21: admin.v1.OrderService.UpdateDelivery:input_type -> admin.v1.UpdateDeliveryRequest
+	15, // 22: admin.v1.OrderService.ApplyDeliveryEvent:input_type -> admin.v1.ApplyDeliveryEventRequest
+	17, // 23: admin.v1.TripService.CreateTrip:input_type -> admin.v1.CreateTripRequest
+	19, // 24: admin.v1.TripService.ListTrips:input_type -> admin.v1.ListTripsRequest
+	21, // 25: admin.v1.TripService.SetTripDeliveries:input_type -> admin.v1.SetTripDeliveriesRequest
+	10, // 26: admin.v1.OrderService.CreateOrder:output_type -> admin.v1.CreateOrderResponse
+	12, // 27: admin.v1.OrderService.ListOrders:output_type -> admin.v1.ListOrdersResponse
+	14, // 28: admin.v1.OrderService.UpdateDelivery:output_type -> admin.v1.UpdateDeliveryResponse
+	16, // 29: admin.v1.OrderService.ApplyDeliveryEvent:output_type -> admin.v1.ApplyDeliveryEventResponse
+	18, // 30: admin.v1.TripService.CreateTrip:output_type -> admin.v1.CreateTripResponse
+	20, // 31: admin.v1.TripService.ListTrips:output_type -> admin.v1.ListTripsResponse
+	22, // 32: admin.v1.TripService.SetTripDeliveries:output_type -> admin.v1.SetTripDeliveriesResponse
+	26, // [26:33] is the sub-list for method output_type
+	19, // [19:26] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_admin_v1_order_proto_init() }
@@ -1426,7 +1528,7 @@ func file_admin_v1_order_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_admin_v1_order_proto_rawDesc), len(file_admin_v1_order_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   20,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   2,
 		},
