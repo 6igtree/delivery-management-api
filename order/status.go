@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -88,6 +90,20 @@ var protoEvents = map[adminv1.DeliveryEvent]event{
 	adminv1.DeliveryEvent_DELIVERY_EVENT_COMPLETE: eventComplete,
 	adminv1.DeliveryEvent_DELIVERY_EVENT_ABSENT:   eventAbsent,
 	adminv1.DeliveryEvent_DELIVERY_EVENT_CANCEL:   eventCancel,
+}
+
+// publicEvents are the events callers apply with ApplyDeliveryEvent, in enum order.
+var publicEvents = slices.Sorted(maps.Keys(protoEvents))
+
+// allowedEvents lists the public events a delivery in status s accepts, in enum order.
+func allowedEvents(s db.DeliveryStatus) []adminv1.DeliveryEvent {
+	var allowed []adminv1.DeliveryEvent
+	for _, pe := range publicEvents {
+		if _, ok := transitions[protoEvents[pe]][s]; ok {
+			allowed = append(allowed, pe)
+		}
+	}
+	return allowed
 }
 
 var protoStatus = map[db.DeliveryStatus]adminv1.DeliveryStatus{

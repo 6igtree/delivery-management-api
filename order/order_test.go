@@ -31,6 +31,16 @@ const (
 	canceled  = adminv1.DeliveryStatus_DELIVERY_STATUS_CANCELED
 )
 
+// allowedEvents is what docs/spec-orders.md lets staff and drivers do in each status.
+var allowedEvents = map[adminv1.DeliveryStatus][]adminv1.DeliveryEvent{
+	ordered:   {adminv1.DeliveryEvent_DELIVERY_EVENT_CANCEL},
+	assigned:  {adminv1.DeliveryEvent_DELIVERY_EVENT_LOAD, adminv1.DeliveryEvent_DELIVERY_EVENT_CANCEL},
+	inTransit: {adminv1.DeliveryEvent_DELIVERY_EVENT_COMPLETE, adminv1.DeliveryEvent_DELIVERY_EVENT_ABSENT},
+	completed: nil,
+	absent:    nil,
+	canceled:  nil,
+}
+
 func TestOrderService(t *testing.T) {
 	ctx := t.Context()
 	e := newEnv(t)
@@ -53,8 +63,8 @@ func TestOrderService(t *testing.T) {
 	trimmed.Pickup = &adminv1.Place{Name: "warehouse", Address: "1-1 Minami"}
 	trimmed.TimeFrom, trimmed.TimeTo = "09:00", "12:00"
 	trimmed.Memo = "fragile"
-	d1 := &adminv1.Delivery{Id: o.GetDeliveries()[0].GetId(), OrderId: o.GetId(), Input: trimmed, Status: ordered}
-	d2 := &adminv1.Delivery{Id: o.GetDeliveries()[1].GetId(), OrderId: o.GetId(), Input: input("2030-01-16", m.typeID), Status: ordered}
+	d1 := &adminv1.Delivery{Id: o.GetDeliveries()[0].GetId(), OrderId: o.GetId(), Input: trimmed, Status: ordered, AllowedEvents: allowedEvents[ordered]}
+	d2 := &adminv1.Delivery{Id: o.GetDeliveries()[1].GetId(), OrderId: o.GetId(), Input: input("2030-01-16", m.typeID), Status: ordered, AllowedEvents: allowedEvents[ordered]}
 	want := &adminv1.Order{Id: o.GetId(), ShipperId: m.shipperID, Deliveries: []*adminv1.Delivery{d1, d2}}
 	assertEqual(t, o, want)
 
@@ -118,6 +128,7 @@ func TestOrderService(t *testing.T) {
 
 	wantCanceled := proto.CloneOf(d1)
 	wantCanceled.Status = canceled
+	wantCanceled.AllowedEvents = allowedEvents[canceled]
 	got, err := e.event(t, d1.GetId(), adminv1.DeliveryEvent_DELIVERY_EVENT_CANCEL)
 	must(t, err)
 	assertEqual(t, got.GetDelivery(), wantCanceled)
@@ -181,6 +192,9 @@ func TestTripService(t *testing.T) {
 				t.Errorf("delivery %s is %v in trip %q from %q to %q, want %v in trip %q from %q to %q",
 					id, got.GetStatus(), got.GetTripId(), got.GetPlannedStart(), got.GetPlannedEnd(), status, trip, start, end)
 			}
+			if got.GetId() == id && !slices.Equal(got.GetAllowedEvents(), allowedEvents[status]) {
+				t.Errorf("delivery %s allows %v, want %v", id, got.GetAllowedEvents(), allowedEvents[status])
+			}
 		}
 	}
 
@@ -226,6 +240,7 @@ func TestTripService(t *testing.T) {
 	if got := loaded.GetDelivery(); got.GetStatus() != inTransit || got.GetTripId() != trip1.GetId() || got.GetPlannedStart() != "09:00" {
 		t.Errorf("loaded delivery is %v in trip %q from %q", got.GetStatus(), got.GetTripId(), got.GetPlannedStart())
 	}
+	assertDelivery(a, inTransit, trip1.GetId(), "09:00", "10:00")
 	assertCodes(t, []codeCase{
 		{"drop a delivery in transit", errOf(set(trip1.GetId(), b)), connect.CodeFailedPrecondition},
 	})
@@ -255,6 +270,7 @@ func TestTripService(t *testing.T) {
 	if d := got.GetDelivery(); d.GetStatus() != canceled || d.GetTripId() != "" || d.GetPlannedStart() != "" || d.GetPlannedEnd() != "" {
 		t.Errorf("canceled delivery is %v in trip %q from %q to %q", d.GetStatus(), d.GetTripId(), d.GetPlannedStart(), d.GetPlannedEnd())
 	}
+	assertDelivery(b, canceled, "", "", "")
 	assertTrips([]*adminv1.TripStop{stop(a, "08:00", "09:00")}, []*adminv1.TripStop{stop(f, "09:00", "10:00")})
 	assertCodes(t, []codeCase{
 		{"set a canceled delivery", errOf(set(trip2.GetId(), f, b)), connect.CodeFailedPrecondition},

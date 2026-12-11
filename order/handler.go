@@ -132,10 +132,11 @@ func deliveryProto(d db.Delivery) *adminv1.Delivery {
 			VehicleTypeId: d.VehicleTypeID.String(),
 			Memo:          d.Memo,
 		},
-		Status:       protoStatus[d.Status],
-		TripId:       d.TripID.String(),
-		PlannedStart: formatTime(d.PlannedStart),
-		PlannedEnd:   formatTime(d.PlannedEnd),
+		Status:        protoStatus[d.Status],
+		TripId:        d.TripID.String(),
+		PlannedStart:  formatTime(d.PlannedStart),
+		PlannedEnd:    formatTime(d.PlannedEnd),
+		AllowedEvents: allowedEvents(d.Status),
 	}
 }
 
