@@ -20,7 +20,7 @@ INSERT INTO deliveries (
     $1, $2, $3, $4, $5, $6, $7, $8,
     $9, $10, $11, $12, $13
 )
-RETURNING id, order_id, pickup_name, pickup_address, dropoff_name, dropoff_address, date, time_from, time_to, cargo_item, cargo_quantity, cargo_weight_kg, vehicle_type_id, memo, status, trip_id, trip_position, created_at, updated_at
+RETURNING id, order_id, pickup_name, pickup_address, dropoff_name, dropoff_address, date, time_from, time_to, cargo_item, cargo_quantity, cargo_weight_kg, vehicle_type_id, memo, status, trip_id, trip_position, created_at, updated_at, planned_start, planned_end
 `
 
 type CreateDeliveryParams struct {
@@ -76,12 +76,14 @@ func (q *Queries) CreateDelivery(ctx context.Context, arg CreateDeliveryParams) 
 		&i.TripPosition,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PlannedStart,
+		&i.PlannedEnd,
 	)
 	return i, err
 }
 
 const lockDelivery = `-- name: LockDelivery :one
-SELECT id, order_id, pickup_name, pickup_address, dropoff_name, dropoff_address, date, time_from, time_to, cargo_item, cargo_quantity, cargo_weight_kg, vehicle_type_id, memo, status, trip_id, trip_position, created_at, updated_at FROM deliveries WHERE id = $1 FOR UPDATE
+SELECT id, order_id, pickup_name, pickup_address, dropoff_name, dropoff_address, date, time_from, time_to, cargo_item, cargo_quantity, cargo_weight_kg, vehicle_type_id, memo, status, trip_id, trip_position, created_at, updated_at, planned_start, planned_end FROM deliveries WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockDelivery(ctx context.Context, id uuid.UUID) (Delivery, error) {
@@ -107,12 +109,14 @@ func (q *Queries) LockDelivery(ctx context.Context, id uuid.UUID) (Delivery, err
 		&i.TripPosition,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PlannedStart,
+		&i.PlannedEnd,
 	)
 	return i, err
 }
 
 const lockTripDeliveries = `-- name: LockTripDeliveries :many
-SELECT id, order_id, pickup_name, pickup_address, dropoff_name, dropoff_address, date, time_from, time_to, cargo_item, cargo_quantity, cargo_weight_kg, vehicle_type_id, memo, status, trip_id, trip_position, created_at, updated_at FROM deliveries
+SELECT id, order_id, pickup_name, pickup_address, dropoff_name, dropoff_address, date, time_from, time_to, cargo_item, cargo_quantity, cargo_weight_kg, vehicle_type_id, memo, status, trip_id, trip_position, created_at, updated_at, planned_start, planned_end FROM deliveries
 WHERE trip_id = $1::uuid OR id = ANY($2::uuid[])
 ORDER BY id
 FOR UPDATE
@@ -154,6 +158,8 @@ func (q *Queries) LockTripDeliveries(ctx context.Context, arg LockTripDeliveries
 			&i.TripPosition,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.PlannedStart,
+			&i.PlannedEnd,
 		); err != nil {
 			return nil, err
 		}
@@ -167,15 +173,18 @@ func (q *Queries) LockTripDeliveries(ctx context.Context, arg LockTripDeliveries
 
 const setDeliveryState = `-- name: SetDeliveryState :one
 UPDATE deliveries
-SET status = $1, trip_id = $2, trip_position = $3, updated_at = now()
-WHERE id = $4
-RETURNING id, order_id, pickup_name, pickup_address, dropoff_name, dropoff_address, date, time_from, time_to, cargo_item, cargo_quantity, cargo_weight_kg, vehicle_type_id, memo, status, trip_id, trip_position, created_at, updated_at
+SET status = $1, trip_id = $2, trip_position = $3,
+    planned_start = $4, planned_end = $5, updated_at = now()
+WHERE id = $6
+RETURNING id, order_id, pickup_name, pickup_address, dropoff_name, dropoff_address, date, time_from, time_to, cargo_item, cargo_quantity, cargo_weight_kg, vehicle_type_id, memo, status, trip_id, trip_position, created_at, updated_at, planned_start, planned_end
 `
 
 type SetDeliveryStateParams struct {
 	Status       DeliveryStatus
 	TripID       pgtype.UUID
 	TripPosition pgtype.Int4
+	PlannedStart pgtype.Time
+	PlannedEnd   pgtype.Time
 	ID           uuid.UUID
 }
 
@@ -184,6 +193,8 @@ func (q *Queries) SetDeliveryState(ctx context.Context, arg SetDeliveryStatePara
 		arg.Status,
 		arg.TripID,
 		arg.TripPosition,
+		arg.PlannedStart,
+		arg.PlannedEnd,
 		arg.ID,
 	)
 	var i Delivery
@@ -207,6 +218,8 @@ func (q *Queries) SetDeliveryState(ctx context.Context, arg SetDeliveryStatePara
 		&i.TripPosition,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PlannedStart,
+		&i.PlannedEnd,
 	)
 	return i, err
 }
@@ -219,7 +232,7 @@ SET pickup_name = $1, pickup_address = $2,
     cargo_item = $8, cargo_quantity = $9, cargo_weight_kg = $10,
     vehicle_type_id = $11, memo = $12, updated_at = now()
 WHERE id = $13
-RETURNING id, order_id, pickup_name, pickup_address, dropoff_name, dropoff_address, date, time_from, time_to, cargo_item, cargo_quantity, cargo_weight_kg, vehicle_type_id, memo, status, trip_id, trip_position, created_at, updated_at
+RETURNING id, order_id, pickup_name, pickup_address, dropoff_name, dropoff_address, date, time_from, time_to, cargo_item, cargo_quantity, cargo_weight_kg, vehicle_type_id, memo, status, trip_id, trip_position, created_at, updated_at, planned_start, planned_end
 `
 
 type UpdateDeliveryParams struct {
@@ -275,6 +288,8 @@ func (q *Queries) UpdateDelivery(ctx context.Context, arg UpdateDeliveryParams) 
 		&i.TripPosition,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PlannedStart,
+		&i.PlannedEnd,
 	)
 	return i, err
 }

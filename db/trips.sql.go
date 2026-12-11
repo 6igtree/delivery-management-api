@@ -37,18 +37,21 @@ func (q *Queries) CreateTrip(ctx context.Context, arg CreateTripParams) (Trip, e
 }
 
 const listTrips = `-- name: ListTrips :many
-SELECT trips.id, trips.date, trips.vehicle_id, trips.driver_id, trips.created_at, trips.updated_at,
-    array(SELECT d.id FROM deliveries d WHERE d.trip_id = trips.id ORDER BY d.trip_position)::uuid[] AS delivery_ids
-FROM trips
+SELECT trips.id, trips.date, trips.vehicle_id, trips.driver_id, trips.created_at, trips.updated_at, deliveries.id AS delivery_id, deliveries.planned_start, deliveries.planned_end
+FROM trips LEFT JOIN deliveries ON deliveries.trip_id = trips.id
 WHERE trips.date = $1
-ORDER BY trips.id
+ORDER BY trips.id, deliveries.trip_position
 `
 
 type ListTripsRow struct {
-	Trip        Trip
-	DeliveryIds []uuid.UUID
+	Trip         Trip
+	DeliveryID   pgtype.UUID
+	PlannedStart pgtype.Time
+	PlannedEnd   pgtype.Time
 }
 
+// Trips on @date with their stops, one row per stop in visiting order. A trip without stops has
+// one row whose stop columns are null.
 func (q *Queries) ListTrips(ctx context.Context, date pgtype.Date) ([]ListTripsRow, error) {
 	rows, err := q.db.Query(ctx, listTrips, date)
 	if err != nil {
@@ -65,7 +68,9 @@ func (q *Queries) ListTrips(ctx context.Context, date pgtype.Date) ([]ListTripsR
 			&i.Trip.DriverID,
 			&i.Trip.CreatedAt,
 			&i.Trip.UpdatedAt,
-			&i.DeliveryIds,
+			&i.DeliveryID,
+			&i.PlannedStart,
+			&i.PlannedEnd,
 		); err != nil {
 			return nil, err
 		}

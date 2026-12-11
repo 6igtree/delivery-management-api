@@ -29,7 +29,7 @@ func (q *Queries) CreateOrder(ctx context.Context, shipperID uuid.UUID) (Order, 
 }
 
 const listOrders = `-- name: ListOrders :many
-SELECT orders.id, orders.shipper_id, orders.created_at, orders.updated_at, deliveries.id, deliveries.order_id, deliveries.pickup_name, deliveries.pickup_address, deliveries.dropoff_name, deliveries.dropoff_address, deliveries.date, deliveries.time_from, deliveries.time_to, deliveries.cargo_item, deliveries.cargo_quantity, deliveries.cargo_weight_kg, deliveries.vehicle_type_id, deliveries.memo, deliveries.status, deliveries.trip_id, deliveries.trip_position, deliveries.created_at, deliveries.updated_at
+SELECT orders.id, orders.shipper_id, orders.created_at, orders.updated_at, deliveries.id, deliveries.order_id, deliveries.pickup_name, deliveries.pickup_address, deliveries.dropoff_name, deliveries.dropoff_address, deliveries.date, deliveries.time_from, deliveries.time_to, deliveries.cargo_item, deliveries.cargo_quantity, deliveries.cargo_weight_kg, deliveries.vehicle_type_id, deliveries.memo, deliveries.status, deliveries.trip_id, deliveries.trip_position, deliveries.created_at, deliveries.updated_at, deliveries.planned_start, deliveries.planned_end
 FROM orders JOIN deliveries ON deliveries.order_id = orders.id
 WHERE orders.id IN (SELECT d.order_id FROM deliveries d WHERE d.date = $1)
 ORDER BY orders.id, deliveries.id
@@ -74,6 +74,8 @@ func (q *Queries) ListOrders(ctx context.Context, date pgtype.Date) ([]ListOrder
 			&i.Delivery.TripPosition,
 			&i.Delivery.CreatedAt,
 			&i.Delivery.UpdatedAt,
+			&i.Delivery.PlannedStart,
+			&i.Delivery.PlannedEnd,
 		); err != nil {
 			return nil, err
 		}

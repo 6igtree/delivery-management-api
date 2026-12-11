@@ -2,11 +2,12 @@
 INSERT INTO trips (date, vehicle_id, driver_id) VALUES (@date, @vehicle_id, @driver_id) RETURNING *;
 
 -- name: ListTrips :many
-SELECT sqlc.embed(trips),
-    array(SELECT d.id FROM deliveries d WHERE d.trip_id = trips.id ORDER BY d.trip_position)::uuid[] AS delivery_ids
-FROM trips
+-- Trips on @date with their stops, one row per stop in visiting order. A trip without stops has
+-- one row whose stop columns are null.
+SELECT sqlc.embed(trips), deliveries.id AS delivery_id, deliveries.planned_start, deliveries.planned_end
+FROM trips LEFT JOIN deliveries ON deliveries.trip_id = trips.id
 WHERE trips.date = @date
-ORDER BY trips.id;
+ORDER BY trips.id, deliveries.trip_position;
 
 -- name: LockTrip :one
 -- Locking the trip makes calls that change its deliveries run one at a time.

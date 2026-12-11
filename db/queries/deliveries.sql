@@ -31,6 +31,7 @@ FOR UPDATE;
 
 -- name: SetDeliveryState :one
 UPDATE deliveries
-SET status = @status, trip_id = @trip_id, trip_position = @trip_position, updated_at = now()
+SET status = @status, trip_id = @trip_id, trip_position = @trip_position,
+    planned_start = @planned_start, planned_end = @planned_end, updated_at = now()
 WHERE id = @id
 RETURNING *;

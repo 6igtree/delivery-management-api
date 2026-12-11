@@ -78,6 +78,8 @@ type Delivery struct {
 	TripPosition   pgtype.Int4
 	CreatedAt      pgtype.Timestamptz
 	UpdatedAt      pgtype.Timestamptz
+	PlannedStart   pgtype.Time
+	PlannedEnd     pgtype.Time
 }
 
 type Driver struct {
@@ -126,8 +128,9 @@ type Vehicle struct {
 }
 
 type VehicleType struct {
-	ID        uuid.UUID
-	Name      string
-	CreatedAt pgtype.Timestamptz
-	UpdatedAt pgtype.Timestamptz
+	ID         uuid.UUID
+	Name       string
+	CreatedAt  pgtype.Timestamptz
+	UpdatedAt  pgtype.Timestamptz
+	CapacityKg int32
 }
