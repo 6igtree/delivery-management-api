@@ -157,39 +157,46 @@ func TestTripService(t *testing.T) {
 		return tr
 	}
 	trip1, trip2 := newTrip(), newTrip()
+	// set sends the deliveries as stops without times.
 	set := func(trip string, ids ...string) (*adminv1.SetTripDeliveriesResponse, error) {
-		return e.trips.SetTripDeliveries(ctx, &adminv1.SetTripDeliveriesRequest{TripId: trip, DeliveryIds: ids})
+		stops := make([]*adminv1.TripStop, len(ids))
+		for i, id := range ids {
+			stops[i] = &adminv1.TripStop{DeliveryId: id}
+		}
+		return e.trips.SetTripDeliveries(ctx, &adminv1.SetTripDeliveriesRequest{TripId: trip, Stops: stops})
 	}
-	assertTrips := func(want1, want2 []string) {
+	tripWith := func(id string, stops ...*adminv1.TripStop) *adminv1.Trip {
+		return &adminv1.Trip{Id: id, Date: day, VehicleId: m.vehicleID, DriverId: m.driverID, Stops: stops}
+	}
+	assertTrips := func(want1, want2 []*adminv1.TripStop) {
 		t.Helper()
 		res, err := e.trips.ListTrips(ctx, &adminv1.ListTripsRequest{Date: day})
 		must(t, err)
-		trip := func(id string, deliveries []string) *adminv1.Trip {
-			return &adminv1.Trip{Id: id, Date: day, VehicleId: m.vehicleID, DriverId: m.driverID, DeliveryIds: deliveries}
-		}
-		assertListed(t, res.GetTrips(), trip(trip1.GetId(), want1), trip(trip2.GetId(), want2))
+		assertListed(t, res.GetTrips(), tripWith(trip1.GetId(), want1...), tripWith(trip2.GetId(), want2...))
 	}
-	assertDelivery := func(id string, status adminv1.DeliveryStatus, trip string) {
+	assertDelivery := func(id string, status adminv1.DeliveryStatus, trip, start, end string) {
 		t.Helper()
 		for _, got := range e.order(t, day, orderID).GetDeliveries() {
-			if got.GetId() == id && (got.GetStatus() != status || got.GetTripId() != trip) {
-				t.Errorf("delivery %s is %v in trip %q, want %v in trip %q", id, got.GetStatus(), got.GetTripId(), status, trip)
+			if got.GetId() == id && (got.GetStatus() != status || got.GetTripId() != trip || got.GetPlannedStart() != start || got.GetPlannedEnd() != end) {
+				t.Errorf("delivery %s is %v in trip %q from %q to %q, want %v in trip %q from %q to %q",
+					id, got.GetStatus(), got.GetTripId(), got.GetPlannedStart(), got.GetPlannedEnd(), status, trip, start, end)
 			}
 		}
 	}
 
 	res, err := set(trip1.GetId(), a, b)
 	must(t, err)
-	assertEqual(t, res.GetTrip(), &adminv1.Trip{Id: trip1.GetId(), Date: day, VehicleId: m.vehicleID, DriverId: m.driverID, DeliveryIds: []string{a, b}})
-	assertDelivery(a, assigned, trip1.GetId())
-	assertDelivery(b, assigned, trip1.GetId())
+	assertEqual(t, res.GetTrip(), tripWith(trip1.GetId(), stop(a, "08:00", "09:00"), stop(b, "09:00", "10:00")))
+	assertDelivery(a, assigned, trip1.GetId(), "08:00", "09:00")
+	assertDelivery(b, assigned, trip1.GetId(), "09:00", "10:00")
 
 	// Sending the same list again, or reordering it, changes no status.
 	_, err = set(trip1.GetId(), a, b)
 	must(t, err)
 	_, err = set(trip1.GetId(), b, a)
 	must(t, err)
-	assertTrips([]string{b, a}, nil)
+	reordered := []*adminv1.TripStop{stop(b, "08:00", "09:00"), stop(a, "09:00", "10:00")}
+	assertTrips(reordered, nil)
 	assertOutbox(t, e.pool, a, "ordered>assigned:assign")
 	assertOutbox(t, e.pool, b, "ordered>assigned:assign")
 
@@ -209,29 +216,29 @@ func TestTripService(t *testing.T) {
 		{"list trips with a malformed date", errOf(e.trips.ListTrips(ctx, &adminv1.ListTripsRequest{Date: "02/01"})), connect.CodeInvalidArgument},
 	})
 	// The refused calls changed nothing, not even f, which came before the delivery that failed.
-	assertTrips([]string{b, a}, nil)
-	assertDelivery(f, ordered, "")
+	assertTrips(reordered, nil)
+	assertDelivery(f, ordered, "", "", "")
 	assertOutbox(t, e.pool, f)
 
-	// A loaded delivery stays in its trip.
+	// A loaded delivery stays in its trip at its times.
 	loaded, err := e.event(t, a, adminv1.DeliveryEvent_DELIVERY_EVENT_LOAD)
 	must(t, err)
-	if got := loaded.GetDelivery(); got.GetStatus() != inTransit || got.GetTripId() != trip1.GetId() {
-		t.Errorf("loaded delivery is %v in trip %q", got.GetStatus(), got.GetTripId())
+	if got := loaded.GetDelivery(); got.GetStatus() != inTransit || got.GetTripId() != trip1.GetId() || got.GetPlannedStart() != "09:00" {
+		t.Errorf("loaded delivery is %v in trip %q from %q", got.GetStatus(), got.GetTripId(), got.GetPlannedStart())
 	}
 	assertCodes(t, []codeCase{
 		{"drop a delivery in transit", errOf(set(trip1.GetId(), b)), connect.CodeFailedPrecondition},
 	})
 
-	// Dropping an assigned delivery returns it to ordered.
+	// Dropping an assigned delivery returns it to ordered without times.
 	res, err = set(trip1.GetId(), a)
 	must(t, err)
-	assertEqual(t, res.GetTrip(), &adminv1.Trip{Id: trip1.GetId(), Date: day, VehicleId: m.vehicleID, DriverId: m.driverID, DeliveryIds: []string{a}})
-	assertDelivery(b, ordered, "")
+	assertEqual(t, res.GetTrip(), tripWith(trip1.GetId(), stop(a, "08:00", "09:00")))
+	assertDelivery(b, ordered, "", "", "")
 
 	_, err = e.event(t, a, adminv1.DeliveryEvent_DELIVERY_EVENT_COMPLETE)
 	must(t, err)
-	assertDelivery(a, completed, trip1.GetId())
+	assertDelivery(a, completed, trip1.GetId(), "08:00", "09:00")
 	_, err = set(trip1.GetId(), a)
 	must(t, err)
 	assertCodes(t, []codeCase{
@@ -240,15 +247,15 @@ func TestTripService(t *testing.T) {
 		{"drop a completed delivery", errOf(set(trip1.GetId())), connect.CodeFailedPrecondition},
 	})
 
-	// Canceling an assigned delivery takes it out of its trip.
+	// Canceling an assigned delivery takes it out of its trip and clears its times.
 	_, err = set(trip2.GetId(), b, f)
 	must(t, err)
 	got, err := e.event(t, b, adminv1.DeliveryEvent_DELIVERY_EVENT_CANCEL)
 	must(t, err)
-	if got.GetDelivery().GetStatus() != canceled || got.GetDelivery().GetTripId() != "" {
-		t.Errorf("canceled delivery is %v in trip %q", got.GetDelivery().GetStatus(), got.GetDelivery().GetTripId())
+	if d := got.GetDelivery(); d.GetStatus() != canceled || d.GetTripId() != "" || d.GetPlannedStart() != "" || d.GetPlannedEnd() != "" {
+		t.Errorf("canceled delivery is %v in trip %q from %q to %q", d.GetStatus(), d.GetTripId(), d.GetPlannedStart(), d.GetPlannedEnd())
 	}
-	assertTrips([]string{a}, []string{f})
+	assertTrips([]*adminv1.TripStop{stop(a, "08:00", "09:00")}, []*adminv1.TripStop{stop(f, "09:00", "10:00")})
 	assertCodes(t, []codeCase{
 		{"set a canceled delivery", errOf(set(trip2.GetId(), f, b)), connect.CodeFailedPrecondition},
 	})
@@ -257,13 +264,90 @@ func TestTripService(t *testing.T) {
 	must(t, err)
 	_, err = e.event(t, f, adminv1.DeliveryEvent_DELIVERY_EVENT_ABSENT)
 	must(t, err)
-	assertDelivery(f, absent, trip2.GetId())
+	assertDelivery(f, absent, trip2.GetId(), "09:00", "10:00")
 
 	assertOutbox(t, e.pool, a, "ordered>assigned:assign", "assigned>in_transit:load", "in_transit>completed:complete")
 	assertOutbox(t, e.pool, b, "ordered>assigned:assign", "assigned>ordered:unassign", "ordered>assigned:assign", "assigned>canceled:cancel")
 	assertOutbox(t, e.pool, f, "ordered>assigned:assign", "assigned>in_transit:load", "in_transit>absent:absent")
 	assertOutbox(t, e.pool, c)
 	assertOutbox(t, e.pool, d)
+}
+
+func TestTripStopTimes(t *testing.T) {
+	ctx := t.Context()
+	e := newEnv(t)
+	m := e.master(t)
+	const day = "2030-03-01"
+
+	window := func(from, to string) *adminv1.DeliveryInput {
+		in := input(day, m.typeID)
+		in.TimeFrom, in.TimeTo = from, to
+		return in
+	}
+	// a's window opens before 08:00, b's after the stop before it would end, and g's before. c has
+	// no window, and h's opens too late for an hour-long stop to end by midnight.
+	created, err := e.orders.CreateOrder(ctx, &adminv1.CreateOrderRequest{
+		ShipperId: m.shipperID,
+		Deliveries: []*adminv1.DeliveryInput{
+			window("07:00", "12:00"), window("10:30", "12:00"), input(day, m.typeID), window("09:00", "17:00"), window("23:30", "23:45"),
+		},
+	})
+	must(t, err)
+	ids := make([]string, 5)
+	for i, d := range created.GetOrder().GetDeliveries() {
+		ids[i] = d.GetId()
+	}
+	a, b, c, g, h := ids[0], ids[1], ids[2], ids[3], ids[4]
+
+	newTrip, err := e.trips.CreateTrip(ctx, &adminv1.CreateTripRequest{Date: day, VehicleId: m.vehicleID, DriverId: m.driverID})
+	must(t, err)
+	tripID := newTrip.GetTrip().GetId()
+	tripWith := func(stops ...*adminv1.TripStop) *adminv1.Trip {
+		return &adminv1.Trip{Id: tripID, Date: day, VehicleId: m.vehicleID, DriverId: m.driverID, Stops: stops}
+	}
+	set := func(stops ...*adminv1.TripStop) (*adminv1.SetTripDeliveriesResponse, error) {
+		return e.trips.SetTripDeliveries(ctx, &adminv1.SetTripDeliveriesRequest{TripId: tripID, Stops: stops})
+	}
+	assertStops := func(want ...*adminv1.TripStop) {
+		t.Helper()
+		res, err := e.trips.ListTrips(ctx, &adminv1.ListTripsRequest{Date: day})
+		must(t, err)
+		assertListed(t, res.GetTrips(), tripWith(want...))
+	}
+
+	// Stops without times last an hour and start at 08:00 or when the stop before ends, but not
+	// before their window opens.
+	res, err := set(stop(a, "", ""), stop(b, "", ""), stop(c, "", ""), stop(g, "", ""))
+	must(t, err)
+	planned := []*adminv1.TripStop{stop(a, "08:00", "09:00"), stop(b, "10:30", "11:30"), stop(c, "11:30", "12:30"), stop(g, "12:30", "13:30")}
+	assertEqual(t, res.GetTrip(), tripWith(planned...))
+	assertStops(planned...)
+
+	// Given times are kept even when they overlap another stop or miss the window, and the stops
+	// after them follow them. 08:00 holds only for the first stop.
+	res, err = set(stop(c, "06:00", "06:30"), stop(a, "", ""), stop(b, "07:30", "09:15"), stop(g, "", ""))
+	must(t, err)
+	moved := []*adminv1.TripStop{stop(c, "06:00", "06:30"), stop(a, "07:00", "08:00"), stop(b, "07:30", "09:15"), stop(g, "09:15", "10:15")}
+	assertEqual(t, res.GetTrip(), tripWith(moved...))
+	// Sending back the times the trip has changes nothing.
+	_, err = set(moved...)
+	must(t, err)
+	assertStops(moved...)
+	// Moving stops in time is not a status change.
+	for _, id := range []string{a, b, c, g} {
+		assertOutbox(t, e.pool, id, "ordered>assigned:assign")
+	}
+
+	assertCodes(t, []codeCase{
+		{"set a malformed time", errOf(set(stop(a, "7:00", "08:00"))), connect.CodeInvalidArgument},
+		{"set a stop that ends as it starts", errOf(set(stop(a, "08:00", "08:00"))), connect.CodeInvalidArgument},
+		{"set a stop that ends before it starts", errOf(set(stop(a, "09:00", "08:00"))), connect.CodeInvalidArgument},
+		{"set a start without an end", errOf(set(stop(a, "08:00", ""))), connect.CodeInvalidArgument},
+		{"set an end without a start", errOf(set(stop(a, "", "09:00"))), connect.CodeInvalidArgument},
+		{"set a stop that would end after midnight", errOf(set(stop(h, "", ""))), connect.CodeInvalidArgument},
+	})
+	assertStops(moved...)
+	assertOutbox(t, e.pool, h)
 }
 
 type env struct {
@@ -310,9 +394,9 @@ func (e env) master(t *testing.T) masterData {
 	run := rand.Text()
 	s, err := q.CreateShipper(ctx, "shipper "+run)
 	must(t, err)
-	vt, err := q.CreateVehicleType(ctx, "type "+run)
+	vt, err := q.CreateVehicleType(ctx, db.CreateVehicleTypeParams{Name: "type " + run, CapacityKg: 2000})
 	must(t, err)
-	other, err := q.CreateVehicleType(ctx, "other type "+run)
+	other, err := q.CreateVehicleType(ctx, db.CreateVehicleTypeParams{Name: "other type " + run, CapacityKg: 4000})
 	must(t, err)
 	v, err := q.CreateVehicle(ctx, db.CreateVehicleParams{Name: "vehicle " + run, VehicleTypeID: vt.ID})
 	must(t, err)
@@ -338,6 +422,10 @@ func (e env) order(t *testing.T, date, id string) *adminv1.Order {
 
 func (e env) event(t *testing.T, id string, ev adminv1.DeliveryEvent) (*adminv1.ApplyDeliveryEventResponse, error) {
 	return e.orders.ApplyDeliveryEvent(t.Context(), &adminv1.ApplyDeliveryEventRequest{Id: id, Event: ev})
+}
+
+func stop(deliveryID, start, end string) *adminv1.TripStop {
+	return &adminv1.TripStop{DeliveryId: deliveryID, PlannedStart: start, PlannedEnd: end}
 }
 
 func input(date, typeID string) *adminv1.DeliveryInput {

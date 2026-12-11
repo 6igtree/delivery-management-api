@@ -7,7 +7,6 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/6igtree/delivery-management-api/db"
 	adminv1 "github.com/6igtree/delivery-management-api/gen/admin/v1"
@@ -61,17 +60,19 @@ type statusChanged struct {
 	Event      event             `json:"event"`
 }
 
-// step moves d by ev and writes the outbox event in q's transaction. The delivery takes pos in
-// trip if its new status keeps it on a trip, and leaves its trip otherwise.
-func step(ctx context.Context, q *db.Queries, d db.Delivery, ev event, trip pgtype.UUID, pos pgtype.Int4) (db.Delivery, error) {
+// step moves d by ev and writes the outbox event in q's transaction. The delivery takes the trip,
+// position and planned times in at if its new status keeps it on a trip, and leaves its trip
+// otherwise. step fills in at's ID and Status.
+func step(ctx context.Context, q *db.Queries, d db.Delivery, ev event, at db.SetDeliveryStateParams) (db.Delivery, error) {
 	to, err := transition(d.Status, ev)
 	if err != nil {
 		return db.Delivery{}, connect.Errorf(connect.CodeFailedPrecondition, "delivery %s: %v", d.ID, err)
 	}
 	if !onTrip(to) {
-		trip, pos = pgtype.UUID{}, pgtype.Int4{}
+		at = db.SetDeliveryStateParams{}
 	}
-	moved, err := q.SetDeliveryState(ctx, db.SetDeliveryStateParams{ID: d.ID, Status: to, TripID: trip, TripPosition: pos})
+	at.ID, at.Status = d.ID, to
+	moved, err := q.SetDeliveryState(ctx, at)
 	if err != nil {
 		return db.Delivery{}, err
 	}

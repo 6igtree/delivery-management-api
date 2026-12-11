@@ -132,8 +132,10 @@ func deliveryProto(d db.Delivery) *adminv1.Delivery {
 			VehicleTypeId: d.VehicleTypeID.String(),
 			Memo:          d.Memo,
 		},
-		Status: protoStatus[d.Status],
-		TripId: d.TripID.String(),
+		Status:       protoStatus[d.Status],
+		TripId:       d.TripID.String(),
+		PlannedStart: formatTime(d.PlannedStart),
+		PlannedEnd:   formatTime(d.PlannedEnd),
 	}
 }
 
@@ -144,16 +146,16 @@ func formatTime(t pgtype.Time) string {
 	return time.UnixMicro(t.Microseconds).UTC().Format(clock)
 }
 
-func tripProto(t db.Trip, deliveryIDs []uuid.UUID) *adminv1.Trip {
-	ids := make([]string, len(deliveryIDs))
-	for i, id := range deliveryIDs {
-		ids[i] = id.String()
-	}
+func tripProto(t db.Trip, stops []*adminv1.TripStop) *adminv1.Trip {
 	return &adminv1.Trip{
-		Id:          t.ID.String(),
-		Date:        civil.DateOf(t.Date.Time).String(),
-		VehicleId:   t.VehicleID.String(),
-		DriverId:    t.DriverID.String(),
-		DeliveryIds: ids,
+		Id:        t.ID.String(),
+		Date:      civil.DateOf(t.Date.Time).String(),
+		VehicleId: t.VehicleID.String(),
+		DriverId:  t.DriverID.String(),
+		Stops:     stops,
 	}
+}
+
+func stopProto(deliveryID string, start, end pgtype.Time) *adminv1.TripStop {
+	return &adminv1.TripStop{DeliveryId: deliveryID, PlannedStart: formatTime(start), PlannedEnd: formatTime(end)}
 }

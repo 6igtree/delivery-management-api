@@ -122,7 +122,9 @@ func (h *Handler) ApplyDeliveryEvent(ctx context.Context, req *adminv1.ApplyDeli
 		if err != nil {
 			return err
 		}
-		d, err = step(ctx, q, cur, ev, cur.TripID, cur.TripPosition)
+		d, err = step(ctx, q, cur, ev, db.SetDeliveryStateParams{
+			TripID: cur.TripID, TripPosition: cur.TripPosition, PlannedStart: cur.PlannedStart, PlannedEnd: cur.PlannedEnd,
+		})
 		return err
 	})
 	if err != nil {
