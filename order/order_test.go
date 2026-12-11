@@ -1,11 +1,9 @@
 package order_test
 
 import (
-	"cmp"
 	"crypto/rand"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"slices"
 	"testing"
 
@@ -17,6 +15,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/6igtree/delivery-management-api/db"
+	"github.com/6igtree/delivery-management-api/db/dbtest"
 	adminv1 "github.com/6igtree/delivery-management-api/gen/admin/v1"
 	"github.com/6igtree/delivery-management-api/gen/admin/v1/adminv1connect"
 	"github.com/6igtree/delivery-management-api/order"
@@ -372,20 +371,10 @@ type env struct {
 	pool   *pgxpool.Pool
 }
 
-// newEnv serves the order handler over HTTP, backed by the Postgres at DATABASE_URL
-// (default: the one in compose.yaml). The schema must already be migrated.
+// newEnv serves the order handler over HTTP, backed by the test database.
 func newEnv(t *testing.T) env {
 	t.Helper()
-	url := cmp.Or(os.Getenv("DATABASE_URL"), "postgres://delivery:delivery@localhost:5432/delivery")
-	pool, err := pgxpool.New(t.Context(), url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	if err := pool.Ping(t.Context()); err != nil {
-		t.Fatalf("Postgres is not reachable; start it with docker compose up -d --wait: %v", err)
-	}
-
+	pool := dbtest.Pool(t)
 	h := &order.Handler{Pool: pool}
 	server := connect.NewServer()
 	adminv1connect.RegisterOrderServiceHandler(server, h)

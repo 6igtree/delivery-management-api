@@ -1,21 +1,19 @@
 package master_test
 
 import (
-	"cmp"
 	"crypto/rand"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"slices"
 	"testing"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/6igtree/delivery-management-api/db"
+	"github.com/6igtree/delivery-management-api/db/dbtest"
 	adminv1 "github.com/6igtree/delivery-management-api/gen/admin/v1"
 	"github.com/6igtree/delivery-management-api/gen/admin/v1/adminv1connect"
 	"github.com/6igtree/delivery-management-api/master"
@@ -141,20 +139,10 @@ func TestVehicleService(t *testing.T) {
 	})
 }
 
-// newClient serves the master handler over HTTP, backed by the Postgres at DATABASE_URL
-// (default: the one in compose.yaml). The schema must already be migrated.
+// newClient serves the master handler over HTTP, backed by the test database.
 func newClient(t *testing.T) *connect.Client {
 	t.Helper()
-	url := cmp.Or(os.Getenv("DATABASE_URL"), "postgres://delivery:delivery@localhost:5432/delivery")
-	pool, err := pgxpool.New(t.Context(), url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	if err := pool.Ping(t.Context()); err != nil {
-		t.Fatalf("Postgres is not reachable; start it with docker compose up -d --wait: %v", err)
-	}
-
+	pool := dbtest.Pool(t)
 	h := &master.Handler{Queries: db.New(pool)}
 	server := connect.NewServer()
 	adminv1connect.RegisterShipperServiceHandler(server, h)
