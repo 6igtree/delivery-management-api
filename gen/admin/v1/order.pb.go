@@ -457,12 +457,14 @@ func (x *Delivery) GetAllowedEvents() []DeliveryEvent {
 }
 
 type Order struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	ShipperId     string                 `protobuf:"bytes,2,opt,name=shipper_id,json=shipperId,proto3" json:"shipper_id,omitempty"`
-	Deliveries    []*Delivery            `protobuf:"bytes,3,rep,name=deliveries,proto3" json:"deliveries,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Id         string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	ShipperId  string                 `protobuf:"bytes,2,opt,name=shipper_id,json=shipperId,proto3" json:"shipper_id,omitempty"`
+	Deliveries []*Delivery            `protobuf:"bytes,3,rep,name=deliveries,proto3" json:"deliveries,omitempty"`
+	// Set when the order was created from a recurring order.
+	RecurringOrderId string `protobuf:"bytes,4,opt,name=recurring_order_id,json=recurringOrderId,proto3" json:"recurring_order_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Order) Reset() {
@@ -514,6 +516,13 @@ func (x *Order) GetDeliveries() []*Delivery {
 		return x.Deliveries
 	}
 	return nil
+}
+
+func (x *Order) GetRecurringOrderId() string {
+	if x != nil {
+		return x.RecurringOrderId
+	}
+	return ""
 }
 
 type Trip struct {
@@ -1350,14 +1359,15 @@ const file_admin_v1_order_proto_rawDesc = "" +
 	"\rplanned_start\x18\x06 \x01(\tR\fplannedStart\x12\x1f\n" +
 	"\vplanned_end\x18\a \x01(\tR\n" +
 	"plannedEnd\x12>\n" +
-	"\x0eallowed_events\x18\b \x03(\x0e2\x17.admin.v1.DeliveryEventR\rallowedEvents\"j\n" +
+	"\x0eallowed_events\x18\b \x03(\x0e2\x17.admin.v1.DeliveryEventR\rallowedEvents\"\x98\x01\n" +
 	"\x05Order\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
 	"shipper_id\x18\x02 \x01(\tR\tshipperId\x122\n" +
 	"\n" +
 	"deliveries\x18\x03 \x03(\v2\x12.admin.v1.DeliveryR\n" +
-	"deliveries\"\x90\x01\n" +
+	"deliveries\x12,\n" +
+	"\x12recurring_order_id\x18\x04 \x01(\tR\x10recurringOrderId\"\x90\x01\n" +
 	"\x04Trip\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04date\x18\x02 \x01(\tR\x04date\x12\x1d\n" +
