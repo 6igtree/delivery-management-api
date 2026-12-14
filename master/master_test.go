@@ -1,21 +1,19 @@
 package master_test
 
 import (
-	"cmp"
 	"crypto/rand"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"slices"
 	"testing"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/6igtree/delivery-management-api/db"
+	"github.com/6igtree/delivery-management-api/db/dbtest"
 	adminv1 "github.com/6igtree/delivery-management-api/gen/admin/v1"
 	"github.com/6igtree/delivery-management-api/gen/admin/v1/adminv1connect"
 	"github.com/6igtree/delivery-management-api/master"
@@ -86,15 +84,15 @@ func TestVehicleService(t *testing.T) {
 	c := adminv1connect.NewVehicleServiceClient(newClient(t))
 	run := rand.Text()
 
-	createdType, err := c.CreateVehicleType(ctx, &adminv1.CreateVehicleTypeRequest{Name: " type a " + run})
+	createdType, err := c.CreateVehicleType(ctx, &adminv1.CreateVehicleTypeRequest{Name: " type a " + run, CapacityKg: 2000})
 	must(t, err)
 	typeA := createdType.GetVehicleType()
-	assertEqual(t, typeA, &adminv1.VehicleType{Id: typeA.GetId(), Name: "type a " + run})
-	createdType, err = c.CreateVehicleType(ctx, &adminv1.CreateVehicleTypeRequest{Name: "type b " + run})
+	assertEqual(t, typeA, &adminv1.VehicleType{Id: typeA.GetId(), Name: "type a " + run, CapacityKg: 2000})
+	createdType, err = c.CreateVehicleType(ctx, &adminv1.CreateVehicleTypeRequest{Name: "type b " + run, CapacityKg: 4000})
 	must(t, err)
-	typeB := &adminv1.VehicleType{Id: createdType.GetVehicleType().GetId(), Name: "type b " + run}
+	typeB := &adminv1.VehicleType{Id: createdType.GetVehicleType().GetId(), Name: "type b " + run, CapacityKg: 4000}
 
-	renamedType := &adminv1.VehicleType{Id: typeA.GetId(), Name: "type c " + run}
+	renamedType := &adminv1.VehicleType{Id: typeA.GetId(), Name: "type c " + run, CapacityKg: 3500}
 	updatedType, err := c.UpdateVehicleType(ctx, &adminv1.UpdateVehicleTypeRequest{VehicleType: renamedType})
 	must(t, err)
 	assertEqual(t, updatedType.GetVehicleType(), renamedType)
@@ -122,11 +120,14 @@ func TestVehicleService(t *testing.T) {
 
 	unknownType := uuid.NewString()
 	assertCodes(t, []codeCase{
-		{"create a type with a blank name", errOf(c.CreateVehicleType(ctx, &adminv1.CreateVehicleTypeRequest{Name: " 　"})), connect.CodeInvalidArgument},
-		{"create a type with a taken name", errOf(c.CreateVehicleType(ctx, &adminv1.CreateVehicleTypeRequest{Name: typeB.GetName()})), connect.CodeAlreadyExists},
-		{"rename a type to a taken name", errOf(c.UpdateVehicleType(ctx, &adminv1.UpdateVehicleTypeRequest{VehicleType: &adminv1.VehicleType{Id: typeB.GetId(), Name: renamedType.GetName()}})), connect.CodeAlreadyExists},
-		{"update a type with a malformed id", errOf(c.UpdateVehicleType(ctx, &adminv1.UpdateVehicleTypeRequest{VehicleType: &adminv1.VehicleType{Id: "t-1", Name: "x"}})), connect.CodeInvalidArgument},
-		{"update a missing type", errOf(c.UpdateVehicleType(ctx, &adminv1.UpdateVehicleTypeRequest{VehicleType: &adminv1.VehicleType{Id: uuid.NewString(), Name: "x"}})), connect.CodeNotFound},
+		{"create a type with a blank name", errOf(c.CreateVehicleType(ctx, &adminv1.CreateVehicleTypeRequest{Name: " 　", CapacityKg: 2000})), connect.CodeInvalidArgument},
+		{"create a type without a capacity", errOf(c.CreateVehicleType(ctx, &adminv1.CreateVehicleTypeRequest{Name: "type d " + run})), connect.CodeInvalidArgument},
+		{"create a type with a negative capacity", errOf(c.CreateVehicleType(ctx, &adminv1.CreateVehicleTypeRequest{Name: "type d " + run, CapacityKg: -1})), connect.CodeInvalidArgument},
+		{"create a type with a taken name", errOf(c.CreateVehicleType(ctx, &adminv1.CreateVehicleTypeRequest{Name: typeB.GetName(), CapacityKg: 2000})), connect.CodeAlreadyExists},
+		{"update a type without a capacity", errOf(c.UpdateVehicleType(ctx, &adminv1.UpdateVehicleTypeRequest{VehicleType: &adminv1.VehicleType{Id: typeB.GetId(), Name: typeB.GetName()}})), connect.CodeInvalidArgument},
+		{"rename a type to a taken name", errOf(c.UpdateVehicleType(ctx, &adminv1.UpdateVehicleTypeRequest{VehicleType: &adminv1.VehicleType{Id: typeB.GetId(), Name: renamedType.GetName(), CapacityKg: 2000}})), connect.CodeAlreadyExists},
+		{"update a type with a malformed id", errOf(c.UpdateVehicleType(ctx, &adminv1.UpdateVehicleTypeRequest{VehicleType: &adminv1.VehicleType{Id: "t-1", Name: "x", CapacityKg: 2000}})), connect.CodeInvalidArgument},
+		{"update a missing type", errOf(c.UpdateVehicleType(ctx, &adminv1.UpdateVehicleTypeRequest{VehicleType: &adminv1.VehicleType{Id: uuid.NewString(), Name: "x", CapacityKg: 2000}})), connect.CodeNotFound},
 		{"create a vehicle with a blank name", errOf(c.CreateVehicle(ctx, &adminv1.CreateVehicleRequest{Name: " ", VehicleTypeId: typeA.GetId()})), connect.CodeInvalidArgument},
 		{"create a vehicle with a taken name", errOf(c.CreateVehicle(ctx, &adminv1.CreateVehicleRequest{Name: b.GetName(), VehicleTypeId: typeA.GetId()})), connect.CodeAlreadyExists},
 		{"create a vehicle with a malformed type id", errOf(c.CreateVehicle(ctx, &adminv1.CreateVehicleRequest{Name: "vehicle d " + run})), connect.CodeInvalidArgument},
@@ -138,20 +139,10 @@ func TestVehicleService(t *testing.T) {
 	})
 }
 
-// newClient serves the master handler over HTTP, backed by the Postgres at DATABASE_URL
-// (default: the one in compose.yaml). The schema must already be migrated.
+// newClient serves the master handler over HTTP, backed by the test database.
 func newClient(t *testing.T) *connect.Client {
 	t.Helper()
-	url := cmp.Or(os.Getenv("DATABASE_URL"), "postgres://delivery:delivery@localhost:5432/delivery")
-	pool, err := pgxpool.New(t.Context(), url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	if err := pool.Ping(t.Context()); err != nil {
-		t.Fatalf("Postgres is not reachable; start it with docker compose up -d --wait: %v", err)
-	}
-
+	pool := dbtest.Pool(t)
 	h := &master.Handler{Queries: db.New(pool)}
 	server := connect.NewServer()
 	adminv1connect.RegisterShipperServiceHandler(server, h)

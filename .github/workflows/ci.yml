@@ -35,7 +35,6 @@ jobs:
           version: 1.76.0
           setup_only: true
       - run: go vet ./...
-      - run: go tool goose -dir db/migrations postgres "$DATABASE_URL" up
       - run: go test ./...
       - run: buf lint
       - if: github.event_name == 'pull_request'

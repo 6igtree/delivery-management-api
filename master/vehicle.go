@@ -12,7 +12,11 @@ func (h *Handler) CreateVehicleType(ctx context.Context, req *adminv1.CreateVehi
 	if err != nil {
 		return nil, err
 	}
-	vt, err := h.Queries.CreateVehicleType(ctx, name)
+	capacity, err := parseCapacity("capacity_kg", req.GetCapacityKg())
+	if err != nil {
+		return nil, err
+	}
+	vt, err := h.Queries.CreateVehicleType(ctx, db.CreateVehicleTypeParams{Name: name, CapacityKg: capacity})
 	if err != nil {
 		return nil, dbError(err)
 	}
@@ -36,7 +40,11 @@ func (h *Handler) UpdateVehicleType(ctx context.Context, req *adminv1.UpdateVehi
 	if err != nil {
 		return nil, err
 	}
-	vt, err := h.Queries.UpdateVehicleType(ctx, db.UpdateVehicleTypeParams{ID: id, Name: name})
+	capacity, err := parseCapacity("vehicle_type.capacity_kg", req.GetVehicleType().GetCapacityKg())
+	if err != nil {
+		return nil, err
+	}
+	vt, err := h.Queries.UpdateVehicleType(ctx, db.UpdateVehicleTypeParams{ID: id, Name: name, CapacityKg: capacity})
 	if err != nil {
 		return nil, dbError(err)
 	}
@@ -88,7 +96,7 @@ func (h *Handler) UpdateVehicle(ctx context.Context, req *adminv1.UpdateVehicleR
 }
 
 func vehicleTypeProto(vt db.VehicleType) *adminv1.VehicleType {
-	return &adminv1.VehicleType{Id: vt.ID.String(), Name: vt.Name}
+	return &adminv1.VehicleType{Id: vt.ID.String(), Name: vt.Name, CapacityKg: vt.CapacityKg}
 }
 
 func vehicleProto(v db.Vehicle) *adminv1.Vehicle {

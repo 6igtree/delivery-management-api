@@ -26,6 +26,13 @@ func parseName(field, s string) (string, error) {
 	return name, nil
 }
 
+func parseCapacity(field string, kg int32) (int32, error) {
+	if kg <= 0 {
+		return 0, connect.Errorf(connect.CodeInvalidArgument, "%s must be positive", field)
+	}
+	return kg, nil
+}
+
 func parseID(field, s string) (uuid.UUID, error) {
 	id, err := uuid.Parse(s)
 	if err != nil {

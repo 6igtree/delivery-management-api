@@ -18,6 +18,7 @@ import (
 	"github.com/6igtree/delivery-management-api/db"
 	"github.com/6igtree/delivery-management-api/gen/admin/v1/adminv1connect"
 	"github.com/6igtree/delivery-management-api/master"
+	"github.com/6igtree/delivery-management-api/order"
 	"github.com/6igtree/delivery-management-api/payout"
 )
 
@@ -40,6 +41,9 @@ func main() {
 	adminv1connect.RegisterShipperServiceHandler(server, m)
 	adminv1connect.RegisterDriverServiceHandler(server, m)
 	adminv1connect.RegisterVehicleServiceHandler(server, m)
+	o := &order.Handler{Pool: pool}
+	adminv1connect.RegisterOrderServiceHandler(server, o)
+	adminv1connect.RegisterTripServiceHandler(server, o)
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, server)
 

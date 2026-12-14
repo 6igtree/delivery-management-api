@@ -12,23 +12,29 @@ import (
 )
 
 const createVehicleType = `-- name: CreateVehicleType :one
-INSERT INTO vehicle_types (name) VALUES ($1) RETURNING id, name, created_at, updated_at
+INSERT INTO vehicle_types (name, capacity_kg) VALUES ($1, $2) RETURNING id, name, created_at, updated_at, capacity_kg
 `
 
-func (q *Queries) CreateVehicleType(ctx context.Context, name string) (VehicleType, error) {
-	row := q.db.QueryRow(ctx, createVehicleType, name)
+type CreateVehicleTypeParams struct {
+	Name       string
+	CapacityKg int32
+}
+
+func (q *Queries) CreateVehicleType(ctx context.Context, arg CreateVehicleTypeParams) (VehicleType, error) {
+	row := q.db.QueryRow(ctx, createVehicleType, arg.Name, arg.CapacityKg)
 	var i VehicleType
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CapacityKg,
 	)
 	return i, err
 }
 
 const listVehicleTypes = `-- name: ListVehicleTypes :many
-SELECT id, name, created_at, updated_at FROM vehicle_types ORDER BY id
+SELECT id, name, created_at, updated_at, capacity_kg FROM vehicle_types ORDER BY id
 `
 
 func (q *Queries) ListVehicleTypes(ctx context.Context) ([]VehicleType, error) {
@@ -45,6 +51,7 @@ func (q *Queries) ListVehicleTypes(ctx context.Context) ([]VehicleType, error) {
 			&i.Name,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.CapacityKg,
 		); err != nil {
 			return nil, err
 		}
@@ -57,22 +64,27 @@ func (q *Queries) ListVehicleTypes(ctx context.Context) ([]VehicleType, error) {
 }
 
 const updateVehicleType = `-- name: UpdateVehicleType :one
-UPDATE vehicle_types SET name = $1, updated_at = now() WHERE id = $2 RETURNING id, name, created_at, updated_at
+UPDATE vehicle_types
+SET name = $1, capacity_kg = $2, updated_at = now()
+WHERE id = $3
+RETURNING id, name, created_at, updated_at, capacity_kg
 `
 
 type UpdateVehicleTypeParams struct {
-	Name string
-	ID   uuid.UUID
+	Name       string
+	CapacityKg int32
+	ID         uuid.UUID
 }
 
 func (q *Queries) UpdateVehicleType(ctx context.Context, arg UpdateVehicleTypeParams) (VehicleType, error) {
-	row := q.db.QueryRow(ctx, updateVehicleType, arg.Name, arg.ID)
+	row := q.db.QueryRow(ctx, updateVehicleType, arg.Name, arg.CapacityKg, arg.ID)
 	var i VehicleType
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CapacityKg,
 	)
 	return i, err
 }

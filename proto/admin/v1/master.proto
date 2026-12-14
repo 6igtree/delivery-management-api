@@ -37,6 +37,8 @@ message Driver {
 message VehicleType {
   string id = 1;
   string name = 2;
+  // Maximum load in kg. 0 means not set yet.
+  int32 capacity_kg = 3;
 }
 
 message Vehicle {
@@ -92,6 +94,7 @@ message UpdateDriverResponse {
 
 message CreateVehicleTypeRequest {
   string name = 1;
+  int32 capacity_kg = 2;
 }
 
 message CreateVehicleTypeResponse {
