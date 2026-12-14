@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+package admin.v1;
+
+import "admin/v1/order.proto";
+
+// Templates that create orders automatically, a few days ahead, on the weekdays they run.
+service RecurringOrderService {
+  rpc CreateRecurringOrder(CreateRecurringOrderRequest) returns (CreateRecurringOrderResponse) {}
+  rpc ListRecurringOrders(ListRecurringOrdersRequest) returns (ListRecurringOrdersResponse) {}
+  // Replaces the template. Orders already created from it stay as they are.
+  rpc UpdateRecurringOrder(UpdateRecurringOrderRequest) returns (UpdateRecurringOrderResponse) {}
+}
+
+enum Weekday {
+  WEEKDAY_UNSPECIFIED = 0;
+  WEEKDAY_MONDAY = 1;
+  WEEKDAY_TUESDAY = 2;
+  WEEKDAY_WEDNESDAY = 3;
+  WEEKDAY_THURSDAY = 4;
+  WEEKDAY_FRIDAY = 5;
+  WEEKDAY_SATURDAY = 6;
+  WEEKDAY_SUNDAY = 7;
+}
+
+// A DeliveryInput without the date, which each created order fills in.
+message RecurringDelivery {
+  Place pickup = 1;
+  Place dropoff = 2;
+  // HH:MM, empty when there is no time window.
+  string time_from = 3;
+  string time_to = 4;
+  Cargo cargo = 5;
+  string vehicle_type_id = 6;
+  string memo = 7;
+}
+
+message RecurringOrder {
+  string id = 1;
+  string shipper_id = 2;
+  repeated Weekday weekdays = 3;
+  // YYYY-MM-DD. valid_until is empty when the template has no end.
+  string valid_from = 4;
+  string valid_until = 5;
+  // Paused templates create nothing.
+  bool active = 6;
+  repeated RecurringDelivery deliveries = 7;
+}
+
+message CreateRecurringOrderRequest {
+  string shipper_id = 1;
+  repeated Weekday weekdays = 2;
+  string valid_from = 3;
+  string valid_until = 4;
+  repeated RecurringDelivery deliveries = 5;
+}
+
+message CreateRecurringOrderResponse {
+  RecurringOrder recurring_order = 1;
+}
+
+message ListRecurringOrdersRequest {}
+
+message ListRecurringOrdersResponse {
+  repeated RecurringOrder recurring_orders = 1;
+}
+
+message UpdateRecurringOrderRequest {
+  RecurringOrder recurring_order = 1;
+}
+
+message UpdateRecurringOrderResponse {
+  RecurringOrder recurring_order = 1;
+}

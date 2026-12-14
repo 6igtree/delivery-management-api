@@ -80,6 +80,8 @@ message Order {
   string id = 1;
   string shipper_id = 2;
   repeated Delivery deliveries = 3;
+  // Set when the order was created from a recurring order.
+  string recurring_order_id = 4;
 }
 
 message Trip {
