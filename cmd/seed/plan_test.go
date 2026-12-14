@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"testing"
 
 	adminv1 "github.com/6igtree/delivery-management-api/gen/admin/v1"
@@ -85,5 +86,20 @@ func TestPlan(t *testing.T) {
 	}
 	if len(shippers) != 7 || len(drivers) != 20 || len(vehicles) != 20 {
 		t.Errorf("%d shippers, %d drivers, %d vehicles; want 7, 20, 20", len(shippers), len(drivers), len(vehicles))
+	}
+}
+
+// TestRecurringOrders checks that seed can create each recurring order and find it again on the
+// next run, which compares weekdays in the order the API returns them.
+func TestRecurringOrders(t *testing.T) {
+	for i, r := range recurringOrders {
+		if !slices.IsSorted(r.weekdays) || len(slices.Compact(slices.Clone(r.weekdays))) != len(r.weekdays) {
+			t.Errorf("recurring order %d has weekdays %v, want each at most once, Monday first", i, r.weekdays)
+		}
+		for _, d := range r.deliveries {
+			if d.shipper != r.deliveries[0].shipper {
+				t.Errorf("recurring order %d mixes shippers", i)
+			}
+		}
 	}
 }

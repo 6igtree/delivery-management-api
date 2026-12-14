@@ -222,3 +222,45 @@ func newPlan() plan {
 	}
 	return p
 }
+
+// recurringOrder is a fictional recurring order. It runs from the seeded date on, for days days, or
+// with no end when days is 0. Its deliveries come from one shipper and have no status.
+type recurringOrder struct {
+	weekdays   []adminv1.Weekday // Monday first
+	days       int
+	deliveries []delivery
+}
+
+var recurringOrders = []recurringOrder{
+	{
+		weekdays: []adminv1.Weekday{
+			adminv1.Weekday_WEEKDAY_MONDAY, adminv1.Weekday_WEEKDAY_TUESDAY, adminv1.Weekday_WEEKDAY_WEDNESDAY,
+			adminv1.Weekday_WEEKDAY_THURSDAY, adminv1.Weekday_WEEKDAY_FRIDAY,
+		},
+		deliveries: []delivery{{
+			shipper: 1, vehicleType: 0, pickup: pickups[1], dropoff: place{"まるやスーパー 北店", "みなと市北区本町2-3-1"},
+			window: &window{8 * 60, 10 * 60}, item: "食品", quantity: 40, weightKg: 480,
+		}},
+	},
+	{
+		weekdays: []adminv1.Weekday{adminv1.Weekday_WEEKDAY_MONDAY, adminv1.Weekday_WEEKDAY_WEDNESDAY, adminv1.Weekday_WEEKDAY_FRIDAY},
+		deliveries: []delivery{
+			{
+				shipper: 6, vehicleType: 2, pickup: pickups[6], dropoff: place{"中央市場", "みなと市中央区港町3-1-1"},
+				window: &window{5 * 60, 6 * 60}, item: "鮮魚", quantity: 60, weightKg: 1200, memo: "検品あり",
+			},
+			{
+				shipper: 6, vehicleType: 2, pickup: pickups[6], dropoff: place{"南給食センター", "みなと市南区旭町6-4-2"},
+				window: &window{7 * 60, 9 * 60}, item: "冷凍食品", quantity: 50, weightKg: 900,
+			},
+		},
+	},
+	{
+		weekdays: []adminv1.Weekday{adminv1.Weekday_WEEKDAY_TUESDAY, adminv1.Weekday_WEEKDAY_THURSDAY, adminv1.Weekday_WEEKDAY_SATURDAY},
+		days:     28,
+		deliveries: []delivery{{
+			shipper: 3, vehicleType: 0, pickup: pickups[3], dropoff: place{"コンビニあおぞら 東店", "みなと市東区若葉町5-9-3"},
+			item: "飲料", quantity: 80, weightKg: 1200, memo: "台車あり",
+		}},
+	},
+}

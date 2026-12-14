@@ -1,5 +1,6 @@
-// Command seed fills the local dev database with one fictional busy day, through the same
-// handlers the API serves. Running it again for the same date replaces that day.
+// Command seed fills the local dev database with one fictional busy day and a few recurring
+// orders, through the same handlers the API serves. Running it again for the same date replaces
+// that day and keeps the recurring orders.
 package main
 
 import (
@@ -15,6 +16,7 @@ import (
 	"cloud.google.com/go/civil"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/6igtree/delivery-management-api/db"
 	adminv1 "github.com/6igtree/delivery-management-api/gen/admin/v1"
@@ -29,7 +31,8 @@ func main() {
 	date := flag.String("date", today.String(), "the day to fill, YYYY-MM-DD")
 	reset := flag.Bool("reset", false, "empty every table first")
 	flag.Parse()
-	if _, err := civil.ParseDate(*date); err != nil {
+	day, err := civil.ParseDate(*date)
+	if err != nil {
 		log.Fatalf("-date: %v", err)
 	}
 
@@ -60,10 +63,15 @@ func main() {
 		log.Fatal(err)
 	}
 	p := newPlan()
-	if err := seedDay(ctx, &order.Handler{Pool: pool}, m, *date, p); err != nil {
+	h := &order.Handler{Pool: pool}
+	if err := seedDay(ctx, h, m, *date, p); err != nil {
 		log.Fatal(err)
 	}
-	log.Printf("seeded %s: %d orders, %d deliveries, %d trips", *date, len(p.orders), len(p.deliveries), len(p.trips))
+	n, err := ensureRecurringOrders(ctx, h, m, day)
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("seeded %s: %d orders, %d deliveries, %d trips, %d new recurring orders", *date, len(p.orders), len(p.deliveries), len(p.trips), n)
 }
 
 // emptyTables empties every table but goose's.
@@ -238,6 +246,44 @@ func seedDay(ctx context.Context, h *order.Handler, m masterIDs, date string, p 
 	return nil
 }
 
+// ensureRecurringOrders creates the recurring orders in plan.go that do not exist yet, starting on
+// date, and returns how many it created.
+func ensureRecurringOrders(ctx context.Context, h *order.Handler, m masterIDs, date civil.Date) (int, error) {
+	existing, err := h.ListRecurringOrders(ctx, &adminv1.ListRecurringOrdersRequest{})
+	if err != nil {
+		return 0, err
+	}
+	created := 0
+	for _, r := range recurringOrders {
+		req := &adminv1.CreateRecurringOrderRequest{
+			ShipperId: m.shippers[r.deliveries[0].shipper],
+			Weekdays:  r.weekdays,
+			ValidFrom: date.String(),
+		}
+		if r.days > 0 {
+			req.ValidUntil = date.AddDays(r.days - 1).String()
+		}
+		for _, d := range r.deliveries {
+			req.Deliveries = append(req.Deliveries, d.recurringInput(m))
+		}
+		if slices.ContainsFunc(existing.GetRecurringOrders(), func(e *adminv1.RecurringOrder) bool { return sameRecurring(e, req) }) {
+			continue
+		}
+		if _, err := h.CreateRecurringOrder(ctx, req); err != nil {
+			return created, fmt.Errorf("create recurring order: %w", err)
+		}
+		created++
+	}
+	return created, nil
+}
+
+// sameRecurring reports whether r has req's shipper, weekdays and deliveries.
+func sameRecurring(r *adminv1.RecurringOrder, req *adminv1.CreateRecurringOrderRequest) bool {
+	return r.GetShipperId() == req.GetShipperId() &&
+		slices.Equal(r.GetWeekdays(), req.GetWeekdays()) &&
+		slices.EqualFunc(r.GetDeliveries(), req.GetDeliveries(), func(a, b *adminv1.RecurringDelivery) bool { return proto.Equal(a, b) })
+}
+
 func (d delivery) input(date string, m masterIDs) *adminv1.DeliveryInput {
 	in := &adminv1.DeliveryInput{
 		Pickup:        &adminv1.Place{Name: d.pickup.name, Address: d.pickup.address},
@@ -251,4 +297,12 @@ func (d delivery) input(date string, m masterIDs) *adminv1.DeliveryInput {
 		in.TimeFrom, in.TimeTo = d.window.from.String(), d.window.to.String()
 	}
 	return in
+}
+
+func (d delivery) recurringInput(m masterIDs) *adminv1.RecurringDelivery {
+	in := d.input("", m)
+	return &adminv1.RecurringDelivery{
+		Pickup: in.Pickup, Dropoff: in.Dropoff, TimeFrom: in.TimeFrom, TimeTo: in.TimeTo,
+		Cargo: in.Cargo, VehicleTypeId: in.VehicleTypeId, Memo: in.Memo,
+	}
 }
