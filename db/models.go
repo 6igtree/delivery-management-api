@@ -90,10 +90,12 @@ type Driver struct {
 }
 
 type Order struct {
-	ID        uuid.UUID
-	ShipperID uuid.UUID
-	CreatedAt pgtype.Timestamptz
-	UpdatedAt pgtype.Timestamptz
+	ID               uuid.UUID
+	ShipperID        uuid.UUID
+	CreatedAt        pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
+	RecurringOrderID pgtype.UUID
+	RecurringDate    pgtype.Date
 }
 
 type Outbox struct {
@@ -101,6 +103,34 @@ type Outbox struct {
 	Type      string
 	Payload   []byte
 	CreatedAt pgtype.Timestamptz
+}
+
+type RecurringDelivery struct {
+	ID               uuid.UUID
+	RecurringOrderID uuid.UUID
+	PickupName       string
+	PickupAddress    string
+	DropoffName      string
+	DropoffAddress   string
+	TimeFrom         pgtype.Time
+	TimeTo           pgtype.Time
+	CargoItem        string
+	CargoQuantity    int32
+	CargoWeightKg    int32
+	VehicleTypeID    uuid.UUID
+	Memo             string
+	CreatedAt        pgtype.Timestamptz
+}
+
+type RecurringOrder struct {
+	ID         uuid.UUID
+	ShipperID  uuid.UUID
+	Weekdays   []int32
+	ValidFrom  pgtype.Date
+	ValidUntil pgtype.Date
+	Active     bool
+	CreatedAt  pgtype.Timestamptz
+	UpdatedAt  pgtype.Timestamptz
 }
 
 type Shipper struct {

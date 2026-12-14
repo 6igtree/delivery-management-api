@@ -24,7 +24,7 @@ func (h *Handler) CreateOrder(ctx context.Context, req *adminv1.CreateOrderReque
 
 	var order *adminv1.Order
 	err := h.inTx(ctx, func(q *db.Queries) error {
-		o, err := q.CreateOrder(ctx, shipperID)
+		o, err := q.CreateOrder(ctx, db.CreateOrderParams{ShipperID: shipperID})
 		if err != nil {
 			return err
 		}
