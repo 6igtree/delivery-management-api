@@ -11,38 +11,50 @@ import (
 )
 
 func (h *Handler) CreateOrder(ctx context.Context, req *adminv1.CreateOrderRequest) (*adminv1.CreateOrderResponse, error) {
-	var p parser
-	shipperID := p.id("shipper_id", req.GetShipperId())
-	p.check(len(req.GetDeliveries()) > 0, "deliveries must not be empty")
-	inputs := make([]db.CreateDeliveryParams, len(req.GetDeliveries()))
-	for i, in := range req.GetDeliveries() {
-		inputs[i] = p.delivery(fmt.Sprintf("deliveries[%d]", i), in)
-	}
-	if err := p.err(); err != nil {
+	o, deliveries, err := parseOrder(req)
+	if err != nil {
 		return nil, err
 	}
-
 	var order *adminv1.Order
-	err := h.inTx(ctx, func(q *db.Queries) error {
-		o, err := q.CreateOrder(ctx, db.CreateOrderParams{ShipperID: shipperID})
-		if err != nil {
-			return err
-		}
-		order = &adminv1.Order{Id: o.ID.String(), ShipperId: o.ShipperID.String()}
-		for _, in := range inputs {
-			in.OrderID = o.ID
-			d, err := q.CreateDelivery(ctx, in)
-			if err != nil {
-				return err
-			}
-			order.Deliveries = append(order.Deliveries, deliveryProto(d))
-		}
-		return nil
+	err = h.inTx(ctx, func(q *db.Queries) error {
+		var err error
+		order, err = insertOrder(ctx, q, o, deliveries)
+		return err
 	})
 	if err != nil {
 		return nil, dbError(err)
 	}
 	return &adminv1.CreateOrderResponse{Order: order}, nil
+}
+
+func parseOrder(req *adminv1.CreateOrderRequest) (db.CreateOrderParams, []db.CreateDeliveryParams, error) {
+	var p parser
+	o := db.CreateOrderParams{ShipperID: p.id("shipper_id", req.GetShipperId())}
+	p.check(len(req.GetDeliveries()) > 0, "deliveries must not be empty")
+	deliveries := make([]db.CreateDeliveryParams, len(req.GetDeliveries()))
+	for i, in := range req.GetDeliveries() {
+		deliveries[i] = p.delivery(fmt.Sprintf("deliveries[%d]", i), in)
+	}
+	return o, deliveries, p.err()
+}
+
+// insertOrder inserts o and its deliveries in q's transaction. It returns pgx.ErrNoRows, having
+// inserted nothing, when o's recurring order already has an order on o's date.
+func insertOrder(ctx context.Context, q *db.Queries, o db.CreateOrderParams, deliveries []db.CreateDeliveryParams) (*adminv1.Order, error) {
+	created, err := q.CreateOrder(ctx, o)
+	if err != nil {
+		return nil, err
+	}
+	order := &adminv1.Order{Id: created.ID.String(), ShipperId: created.ShipperID.String()}
+	for _, d := range deliveries {
+		d.OrderID = created.ID
+		row, err := q.CreateDelivery(ctx, d)
+		if err != nil {
+			return nil, err
+		}
+		order.Deliveries = append(order.Deliveries, deliveryProto(row))
+	}
+	return order, nil
 }
 
 func (h *Handler) ListOrders(ctx context.Context, req *adminv1.ListOrdersRequest) (*adminv1.ListOrdersResponse, error) {
