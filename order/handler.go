@@ -1,4 +1,5 @@
-// Package order serves orders, their deliveries, and the trips that carry them.
+// Package order serves orders, their deliveries, the trips that carry them, and the recurring
+// orders that make orders.
 package order
 
 import (
@@ -20,7 +21,7 @@ import (
 	adminv1 "github.com/6igtree/delivery-management-api/gen/admin/v1"
 )
 
-// Handler serves admin.v1.OrderService and TripService.
+// Handler serves admin.v1.OrderService, TripService and RecurringOrderService.
 type Handler struct {
 	Pool *pgxpool.Pool
 }
@@ -85,12 +86,31 @@ const clock = "15:04"
 
 // delivery parses what staff entered for one delivery. The caller sets OrderID.
 func (p *parser) delivery(field string, in *adminv1.DeliveryInput) db.CreateDeliveryParams {
+	d := p.undatedDelivery(field, in)
+	d.Date = p.date(field+".date", in.GetDate())
+	return d
+}
+
+// deliveryFields is a delivery as staff enter it, without its date. DeliveryInput and
+// RecurringDelivery have these fields.
+type deliveryFields interface {
+	GetPickup() *adminv1.Place
+	GetDropoff() *adminv1.Place
+	GetTimeFrom() string
+	GetTimeTo() string
+	GetCargo() *adminv1.Cargo
+	GetVehicleTypeId() string
+	GetMemo() string
+}
+
+// undatedDelivery parses what staff entered for one delivery, without its date. The caller sets
+// OrderID and Date.
+func (p *parser) undatedDelivery(field string, in deliveryFields) db.CreateDeliveryParams {
 	d := db.CreateDeliveryParams{
 		PickupName:     p.text(field+".pickup.name", in.GetPickup().GetName()),
 		PickupAddress:  p.text(field+".pickup.address", in.GetPickup().GetAddress()),
 		DropoffName:    p.text(field+".dropoff.name", in.GetDropoff().GetName()),
 		DropoffAddress: p.text(field+".dropoff.address", in.GetDropoff().GetAddress()),
-		Date:           p.date(field+".date", in.GetDate()),
 		TimeFrom:       p.timeOfDay(field+".time_from", in.GetTimeFrom()),
 		TimeTo:         p.timeOfDay(field+".time_to", in.GetTimeTo()),
 		CargoItem:      p.text(field+".cargo.item", in.GetCargo().GetItem()),
@@ -116,6 +136,11 @@ func dbError(err error) error {
 		return connect.NewError(connect.CodeInvalidArgument, pgErr.Detail)
 	}
 	return err
+}
+
+// orderProto returns o without its deliveries.
+func orderProto(o db.Order) *adminv1.Order {
+	return &adminv1.Order{Id: o.ID.String(), ShipperId: o.ShipperID.String(), RecurringOrderId: o.RecurringOrderID.String()}
 }
 
 func deliveryProto(d db.Delivery) *adminv1.Delivery {

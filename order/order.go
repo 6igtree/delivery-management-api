@@ -45,7 +45,7 @@ func insertOrder(ctx context.Context, q *db.Queries, o db.CreateOrderParams, del
 	if err != nil {
 		return nil, err
 	}
-	order := &adminv1.Order{Id: created.ID.String(), ShipperId: created.ShipperID.String()}
+	order := orderProto(created)
 	for _, d := range deliveries {
 		d.OrderID = created.ID
 		row, err := q.CreateDelivery(ctx, d)
@@ -71,7 +71,7 @@ func (h *Handler) ListOrders(ctx context.Context, req *adminv1.ListOrdersRequest
 	var orders []*adminv1.Order
 	for _, r := range rows {
 		if len(orders) == 0 || orders[len(orders)-1].GetId() != r.Order.ID.String() {
-			orders = append(orders, &adminv1.Order{Id: r.Order.ID.String(), ShipperId: r.Order.ShipperID.String()})
+			orders = append(orders, orderProto(r.Order))
 		}
 		o := orders[len(orders)-1]
 		o.Deliveries = append(o.Deliveries, deliveryProto(r.Delivery))
