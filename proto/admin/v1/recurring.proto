@@ -33,6 +33,8 @@ message RecurringDelivery {
   Cargo cargo = 5;
   string vehicle_type_id = 6;
   string memo = 7;
+  // Agreed fare in yen, tax excluded. Must be positive.
+  int64 fare_yen = 8;
 }
 
 message RecurringOrder {
