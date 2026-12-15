@@ -1,6 +1,6 @@
 // Command seed fills the local dev database with one fictional busy day and a few recurring
 // orders, through the same handlers the API serves. Running it again for the same date replaces
-// that day and keeps the recurring orders.
+// that day and keeps the recurring orders, unless the ledger has booked deliveries on that day.
 package main
 
 import (
@@ -74,13 +74,13 @@ func main() {
 	log.Printf("seeded %s: %d orders, %d deliveries, %d trips, %d new recurring orders", *date, len(p.orders), len(p.deliveries), len(p.trips), n)
 }
 
-// emptyTables empties every table but goose's.
+// emptyTables empties every table but goose's, the ledger's included.
 func emptyTables(ctx context.Context, pool *pgxpool.Pool) error {
 	var tables string
 	err := pool.QueryRow(ctx, `
-		SELECT string_agg(quote_ident(tablename), ', ')
+		SELECT string_agg(format('%I.%I', schemaname, tablename), ', ')
 		FROM pg_tables
-		WHERE schemaname = 'public' AND tablename <> 'goose_db_version'`).Scan(&tables)
+		WHERE schemaname IN ('public', 'ledger') AND tablename <> 'goose_db_version'`).Scan(&tables)
 	if err != nil {
 		return err
 	}
@@ -89,11 +89,22 @@ func emptyTables(ctx context.Context, pool *pgxpool.Pool) error {
 }
 
 // clearDay deletes the deliveries and trips on date, the orders left without deliveries, and
-// the outbox events of those deliveries.
+// the outbox events of those deliveries. It deletes nothing when the ledger has booked one of those
+// deliveries, because the ledger keeps its entries.
 func clearDay(ctx context.Context, pool *pgxpool.Pool, date string) error {
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `DELETE FROM outbox WHERE payload->>'delivery_id' IN (SELECT id::text FROM deliveries WHERE date = $1)`, date); err != nil {
+			return err
+		}
+		// The ledger writer can no longer book the deleted events, so the count is final.
+		var booked int
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM ledger.journal_entries WHERE delivery_id IN (SELECT id FROM deliveries WHERE date = $1)`, date).Scan(&booked); err != nil {
+			return err
+		}
+		if booked > 0 {
+			return fmt.Errorf("the ledger has %d entries for deliveries on %s and keeps them; run seed with -reset to empty every table", booked, date)
+		}
 		for _, q := range []string{
-			`DELETE FROM outbox WHERE payload->>'delivery_id' IN (SELECT id::text FROM deliveries WHERE date = $1)`,
 			`CREATE TEMP TABLE day_orders ON COMMIT DROP AS SELECT DISTINCT order_id FROM deliveries WHERE date = $1`,
 			`DELETE FROM deliveries WHERE date = $1`,
 			`DELETE FROM trips WHERE date = $1`,
