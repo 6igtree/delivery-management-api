@@ -1,5 +1,9 @@
 -- name: CreateOrder :one
-INSERT INTO orders (shipper_id) VALUES (@shipper_id) RETURNING *;
+-- Returns no row, and inserts nothing, when the recurring order already has an order on the date.
+INSERT INTO orders (shipper_id, recurring_order_id, recurring_date)
+VALUES (@shipper_id, @recurring_order_id, @recurring_date)
+ON CONFLICT (recurring_order_id, recurring_date) DO NOTHING
+RETURNING *;
 
 -- name: ListOrders :many
 -- Orders with a delivery on @date, each with all its deliveries, one row per delivery.

@@ -366,9 +366,11 @@ func TestTripStopTimes(t *testing.T) {
 }
 
 type env struct {
-	orders adminv1connect.OrderServiceClient
-	trips  adminv1connect.TripServiceClient
-	pool   *pgxpool.Pool
+	orders    adminv1connect.OrderServiceClient
+	trips     adminv1connect.TripServiceClient
+	recurring adminv1connect.RecurringOrderServiceClient
+	handler   *order.Handler
+	pool      *pgxpool.Pool
 }
 
 // newEnv serves the order handler over HTTP, backed by the test database.
@@ -379,12 +381,19 @@ func newEnv(t *testing.T) env {
 	server := connect.NewServer()
 	adminv1connect.RegisterOrderServiceHandler(server, h)
 	adminv1connect.RegisterTripServiceHandler(server, h)
+	adminv1connect.RegisterRecurringOrderServiceHandler(server, h)
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, server)
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	c := connect.NewClient(connecthttp.NewTransport(srv.Client(), srv.URL))
-	return env{orders: adminv1connect.NewOrderServiceClient(c), trips: adminv1connect.NewTripServiceClient(c), pool: pool}
+	return env{
+		orders:    adminv1connect.NewOrderServiceClient(c),
+		trips:     adminv1connect.NewTripServiceClient(c),
+		recurring: adminv1connect.NewRecurringOrderServiceClient(c),
+		handler:   h,
+		pool:      pool,
+	}
 }
 
 type masterData struct {

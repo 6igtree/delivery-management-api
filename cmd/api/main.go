@@ -44,6 +44,7 @@ func main() {
 	o := &order.Handler{Pool: pool}
 	adminv1connect.RegisterOrderServiceHandler(server, o)
 	adminv1connect.RegisterTripServiceHandler(server, o)
+	adminv1connect.RegisterRecurringOrderServiceHandler(server, o)
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, server)
 

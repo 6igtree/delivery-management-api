@@ -24,4 +24,6 @@ go run ./cmd/api            # http://localhost:8080
 
 画面を確かめるときは `go run ./cmd/seed` で、今日（日本時間）の忙しい 1 日分の架空のデータを開発用の DB に入れる。日付は `-date 2026-12-11` で変えられ、同じ日付でもう一度動かすとその日の分を入れ直す。`-reset` を付けると、先にすべての表を空にする。手元の DB `delivery` 以外には書き込まない。
 
+定期便から受注を作る処理は、worker が起動するときに登録する Temporal の Schedule `recurring-orders` が毎日 0 時 10 分（日本時間）に動かし、今日から 7 日分を作る。すぐ動かすときは `temporal schedule trigger --schedule-id recurring-orders`。seed は架空の定期便も 3 件入れる。
+
 proto を変えたら `buf generate` で `gen/` を作り直す。表を変えるときは `db/migrations` にファイルを足し、上の goose のコマンドで反映する。`db/migrations` か `db/queries` の SQL を変えたら `go tool sqlc generate` で `db/` を作り直す。テストは DB を起動してから `go test ./...`。テストは同じ Postgres に別の DB `delivery_test` を作って表も作るので、開発用の DB `delivery` には書き込まない。待ち受けポート・DB の接続先・Temporal の接続先・API を呼んでよい画面の URL は、環境変数 `PORT`・`DATABASE_URL`・`TEMPORAL_ADDRESS`・`ALLOWED_ORIGINS` で変えられる。
