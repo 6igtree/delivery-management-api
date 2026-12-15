@@ -5,18 +5,23 @@ import (
 	"context"
 	"log"
 	"os"
+	"os/signal"
+	"sync"
+	"syscall"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.temporal.io/sdk/client"
 	"go.temporal.io/sdk/worker"
 
+	"github.com/6igtree/delivery-management-api/ledger"
 	"github.com/6igtree/delivery-management-api/order"
 	"github.com/6igtree/delivery-management-api/payout"
 	"github.com/6igtree/delivery-management-api/recurring"
 )
 
 func main() {
-	ctx := context.Background()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	c, err := client.Dial(client.Options{HostPort: os.Getenv("TEMPORAL_ADDRESS")})
 	if err != nil {
 		log.Fatal(err)
@@ -39,6 +44,13 @@ func main() {
 		log.Fatal(err)
 	}
 	defer payouts.Stop()
+
+	// Booking events takes a transaction and no waiting, so the ledger writer runs here rather than
+	// in a workflow. It stops on SIGINT or SIGTERM, or when the worker below stops.
+	var ledgerWriter sync.WaitGroup
+	ledgerWriter.Go(func() { ledger.Run(ctx, pool, time.Second) })
+	defer ledgerWriter.Wait()
+	defer stop()
 
 	recurringOrders := worker.New(c, recurring.TaskQueue, worker.Options{})
 	recurring.Register(recurringOrders, &order.Handler{Pool: pool})

@@ -263,6 +263,8 @@ type DeliveryInput struct {
 	Cargo         *Cargo `protobuf:"bytes,6,opt,name=cargo,proto3" json:"cargo,omitempty"`
 	VehicleTypeId string `protobuf:"bytes,7,opt,name=vehicle_type_id,json=vehicleTypeId,proto3" json:"vehicle_type_id,omitempty"`
 	Memo          string `protobuf:"bytes,8,opt,name=memo,proto3" json:"memo,omitempty"`
+	// Agreed fare in yen, tax excluded. Must be positive.
+	FareYen       int64 `protobuf:"varint,9,opt,name=fare_yen,json=fareYen,proto3" json:"fare_yen,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -351,6 +353,13 @@ func (x *DeliveryInput) GetMemo() string {
 		return x.Memo
 	}
 	return ""
+}
+
+func (x *DeliveryInput) GetFareYen() int64 {
+	if x != nil {
+		return x.FareYen
+	}
+	return 0
 }
 
 type Delivery struct {
@@ -1340,7 +1349,7 @@ const file_admin_v1_order_proto_rawDesc = "" +
 	"\x05Cargo\x12\x12\n" +
 	"\x04item\x18\x01 \x01(\tR\x04item\x12\x1a\n" +
 	"\bquantity\x18\x02 \x01(\x05R\bquantity\x12\x1b\n" +
-	"\tweight_kg\x18\x03 \x01(\x05R\bweightKg\"\x90\x02\n" +
+	"\tweight_kg\x18\x03 \x01(\x05R\bweightKg\"\xab\x02\n" +
 	"\rDeliveryInput\x12'\n" +
 	"\x06pickup\x18\x01 \x01(\v2\x0f.admin.v1.PlaceR\x06pickup\x12)\n" +
 	"\adropoff\x18\x02 \x01(\v2\x0f.admin.v1.PlaceR\adropoff\x12\x12\n" +
@@ -1349,7 +1358,8 @@ const file_admin_v1_order_proto_rawDesc = "" +
 	"\atime_to\x18\x05 \x01(\tR\x06timeTo\x12%\n" +
 	"\x05cargo\x18\x06 \x01(\v2\x0f.admin.v1.CargoR\x05cargo\x12&\n" +
 	"\x0fvehicle_type_id\x18\a \x01(\tR\rvehicleTypeId\x12\x12\n" +
-	"\x04memo\x18\b \x01(\tR\x04memo\"\xb5\x02\n" +
+	"\x04memo\x18\b \x01(\tR\x04memo\x12\x19\n" +
+	"\bfare_yen\x18\t \x01(\x03R\afareYen\"\xb5\x02\n" +
 	"\bDelivery\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
 	"\border_id\x18\x02 \x01(\tR\aorderId\x12-\n" +

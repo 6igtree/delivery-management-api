@@ -58,6 +58,90 @@ func (ns NullDeliveryStatus) Value() (driver.Value, error) {
 	return string(ns.DeliveryStatus), nil
 }
 
+type LedgerAccount string
+
+const (
+	LedgerAccountAccountsReceivable LedgerAccount = "accounts_receivable"
+	LedgerAccountSales              LedgerAccount = "sales"
+)
+
+func (e *LedgerAccount) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = LedgerAccount(s)
+	case string:
+		*e = LedgerAccount(s)
+	default:
+		return fmt.Errorf("unsupported scan type for LedgerAccount: %T", src)
+	}
+	return nil
+}
+
+type NullLedgerAccount struct {
+	LedgerAccount LedgerAccount
+	Valid         bool // Valid is true if LedgerAccount is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullLedgerAccount) Scan(value interface{}) error {
+	if value == nil {
+		ns.LedgerAccount, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.LedgerAccount.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullLedgerAccount) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.LedgerAccount), nil
+}
+
+type LedgerSide string
+
+const (
+	LedgerSideDebit  LedgerSide = "debit"
+	LedgerSideCredit LedgerSide = "credit"
+)
+
+func (e *LedgerSide) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = LedgerSide(s)
+	case string:
+		*e = LedgerSide(s)
+	default:
+		return fmt.Errorf("unsupported scan type for LedgerSide: %T", src)
+	}
+	return nil
+}
+
+type NullLedgerSide struct {
+	LedgerSide LedgerSide
+	Valid      bool // Valid is true if LedgerSide is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullLedgerSide) Scan(value interface{}) error {
+	if value == nil {
+		ns.LedgerSide, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.LedgerSide.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullLedgerSide) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.LedgerSide), nil
+}
+
 type Delivery struct {
 	ID             uuid.UUID
 	OrderID        uuid.UUID
@@ -80,6 +164,7 @@ type Delivery struct {
 	UpdatedAt      pgtype.Timestamptz
 	PlannedStart   pgtype.Time
 	PlannedEnd     pgtype.Time
+	FareYen        int64
 }
 
 type Driver struct {
@@ -87,6 +172,24 @@ type Driver struct {
 	Name      string
 	CreatedAt pgtype.Timestamptz
 	UpdatedAt pgtype.Timestamptz
+}
+
+type LedgerJournalEntry struct {
+	ID            uuid.UUID
+	SourceEventID uuid.UUID
+	DeliveryID    uuid.UUID
+	BookedOn      pgtype.Date
+	Description   string
+	CreatedAt     pgtype.Timestamptz
+}
+
+type LedgerJournalLine struct {
+	ID             uuid.UUID
+	JournalEntryID uuid.UUID
+	Account        LedgerAccount
+	Side           LedgerSide
+	AmountYen      int64
+	ShipperID      uuid.UUID
 }
 
 type Order struct {
@@ -99,10 +202,12 @@ type Order struct {
 }
 
 type Outbox struct {
-	ID        uuid.UUID
-	Type      string
-	Payload   []byte
-	CreatedAt pgtype.Timestamptz
+	ID          uuid.UUID
+	Type        string
+	Payload     []byte
+	CreatedAt   pgtype.Timestamptz
+	ProcessedAt pgtype.Timestamptz
+	Error       pgtype.Text
 }
 
 type RecurringDelivery struct {
@@ -120,6 +225,7 @@ type RecurringDelivery struct {
 	VehicleTypeID    uuid.UUID
 	Memo             string
 	CreatedAt        pgtype.Timestamptz
+	FareYen          int64
 }
 
 type RecurringOrder struct {

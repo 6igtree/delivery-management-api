@@ -101,6 +101,7 @@ type deliveryFields interface {
 	GetCargo() *adminv1.Cargo
 	GetVehicleTypeId() string
 	GetMemo() string
+	GetFareYen() int64
 }
 
 // undatedDelivery parses what staff entered for one delivery, without its date. The caller sets
@@ -118,11 +119,13 @@ func (p *parser) undatedDelivery(field string, in deliveryFields) db.CreateDeliv
 		CargoWeightKg:  in.GetCargo().GetWeightKg(),
 		VehicleTypeID:  p.id(field+".vehicle_type_id", in.GetVehicleTypeId()),
 		Memo:           strings.TrimSpace(in.GetMemo()),
+		FareYen:        in.GetFareYen(),
 	}
 	p.check(!d.TimeFrom.Valid || !d.TimeTo.Valid || d.TimeFrom.Microseconds < d.TimeTo.Microseconds,
 		"%s.time_from must be before time_to", field)
 	p.check(d.CargoQuantity > 0, "%s.cargo.quantity must be positive", field)
 	p.check(d.CargoWeightKg >= 0, "%s.cargo.weight_kg must not be negative", field)
+	p.check(d.FareYen > 0, "%s.fare_yen must be positive", field)
 	return d
 }
 
@@ -156,6 +159,7 @@ func deliveryProto(d db.Delivery) *adminv1.Delivery {
 			Cargo:         &adminv1.Cargo{Item: d.CargoItem, Quantity: d.CargoQuantity, WeightKg: d.CargoWeightKg},
 			VehicleTypeId: d.VehicleTypeID.String(),
 			Memo:          d.Memo,
+			FareYen:       d.FareYen,
 		},
 		Status:        protoStatus[d.Status],
 		TripId:        d.TripID.String(),

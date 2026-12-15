@@ -60,6 +60,8 @@ message DeliveryInput {
   Cargo cargo = 6;
   string vehicle_type_id = 7;
   string memo = 8;
+  // Agreed fare in yen, tax excluded. Must be positive.
+  int64 fare_yen = 9;
 }
 
 message Delivery {

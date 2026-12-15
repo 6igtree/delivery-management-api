@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package admin.v1;
+
+// The sub-ledger: journal entries made from delivery events. Read only.
+service LedgerService {
+  // Entries booked on dates from date_from to date_to, both included.
+  rpc ListJournalEntries(ListJournalEntriesRequest) returns (ListJournalEntriesResponse) {}
+}
+
+enum Account {
+  ACCOUNT_UNSPECIFIED = 0;
+  // 売掛金
+  ACCOUNT_ACCOUNTS_RECEIVABLE = 1;
+  // 売上高
+  ACCOUNT_SALES = 2;
+}
+
+enum Side {
+  SIDE_UNSPECIFIED = 0;
+  SIDE_DEBIT = 1;
+  SIDE_CREDIT = 2;
+}
+
+message JournalLine {
+  Account account = 1;
+  Side side = 2;
+  int64 amount_yen = 3;
+  // The sub-ledger key: the shipper for receivables and sales.
+  string shipper_id = 4;
+}
+
+message JournalEntry {
+  string id = 1;
+  // YYYY-MM-DD
+  string booked_on = 2;
+  string description = 3;
+  // The outbox event this entry was made from.
+  string source_event_id = 4;
+  string delivery_id = 5;
+  repeated JournalLine lines = 6;
+}
+
+message ListJournalEntriesRequest {
+  string date_from = 1;
+  string date_to = 2;
+}
+
+message ListJournalEntriesResponse {
+  repeated JournalEntry entries = 1;
+}
