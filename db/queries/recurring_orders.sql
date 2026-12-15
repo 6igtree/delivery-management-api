@@ -26,10 +26,10 @@ SELECT * FROM recurring_orders WHERE id = @id FOR SHARE;
 -- name: CreateRecurringDelivery :one
 INSERT INTO recurring_deliveries (
     recurring_order_id, pickup_name, pickup_address, dropoff_name, dropoff_address, time_from, time_to,
-    cargo_item, cargo_quantity, cargo_weight_kg, vehicle_type_id, memo
+    cargo_item, cargo_quantity, cargo_weight_kg, vehicle_type_id, memo, fare_yen
 ) VALUES (
     @recurring_order_id, @pickup_name, @pickup_address, @dropoff_name, @dropoff_address, @time_from, @time_to,
-    @cargo_item, @cargo_quantity, @cargo_weight_kg, @vehicle_type_id, @memo
+    @cargo_item, @cargo_quantity, @cargo_weight_kg, @vehicle_type_id, @memo, @fare_yen
 )
 RETURNING *;
 

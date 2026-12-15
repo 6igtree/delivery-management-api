@@ -110,6 +110,7 @@ func (h *Handler) UpdateDelivery(ctx context.Context, req *adminv1.UpdateDeliver
 			CargoWeightKg:  in.CargoWeightKg,
 			VehicleTypeID:  in.VehicleTypeID,
 			Memo:           in.Memo,
+			FareYen:        in.FareYen,
 		})
 		return err
 	})

@@ -15,12 +15,12 @@ import (
 const createRecurringDelivery = `-- name: CreateRecurringDelivery :one
 INSERT INTO recurring_deliveries (
     recurring_order_id, pickup_name, pickup_address, dropoff_name, dropoff_address, time_from, time_to,
-    cargo_item, cargo_quantity, cargo_weight_kg, vehicle_type_id, memo
+    cargo_item, cargo_quantity, cargo_weight_kg, vehicle_type_id, memo, fare_yen
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7,
-    $8, $9, $10, $11, $12
+    $8, $9, $10, $11, $12, $13
 )
-RETURNING id, recurring_order_id, pickup_name, pickup_address, dropoff_name, dropoff_address, time_from, time_to, cargo_item, cargo_quantity, cargo_weight_kg, vehicle_type_id, memo, created_at
+RETURNING id, recurring_order_id, pickup_name, pickup_address, dropoff_name, dropoff_address, time_from, time_to, cargo_item, cargo_quantity, cargo_weight_kg, vehicle_type_id, memo, created_at, fare_yen
 `
 
 type CreateRecurringDeliveryParams struct {
@@ -36,6 +36,7 @@ type CreateRecurringDeliveryParams struct {
 	CargoWeightKg    int32
 	VehicleTypeID    uuid.UUID
 	Memo             string
+	FareYen          int64
 }
 
 func (q *Queries) CreateRecurringDelivery(ctx context.Context, arg CreateRecurringDeliveryParams) (RecurringDelivery, error) {
@@ -52,6 +53,7 @@ func (q *Queries) CreateRecurringDelivery(ctx context.Context, arg CreateRecurri
 		arg.CargoWeightKg,
 		arg.VehicleTypeID,
 		arg.Memo,
+		arg.FareYen,
 	)
 	var i RecurringDelivery
 	err := row.Scan(
@@ -69,6 +71,7 @@ func (q *Queries) CreateRecurringDelivery(ctx context.Context, arg CreateRecurri
 		&i.VehicleTypeID,
 		&i.Memo,
 		&i.CreatedAt,
+		&i.FareYen,
 	)
 	return i, err
 }
@@ -150,7 +153,7 @@ func (q *Queries) ListActiveRecurringOrders(ctx context.Context) ([]RecurringOrd
 }
 
 const listRecurringDeliveries = `-- name: ListRecurringDeliveries :many
-SELECT id, recurring_order_id, pickup_name, pickup_address, dropoff_name, dropoff_address, time_from, time_to, cargo_item, cargo_quantity, cargo_weight_kg, vehicle_type_id, memo, created_at FROM recurring_deliveries WHERE recurring_order_id = $1 ORDER BY id
+SELECT id, recurring_order_id, pickup_name, pickup_address, dropoff_name, dropoff_address, time_from, time_to, cargo_item, cargo_quantity, cargo_weight_kg, vehicle_type_id, memo, created_at, fare_yen FROM recurring_deliveries WHERE recurring_order_id = $1 ORDER BY id
 `
 
 func (q *Queries) ListRecurringDeliveries(ctx context.Context, recurringOrderID uuid.UUID) ([]RecurringDelivery, error) {
@@ -177,6 +180,7 @@ func (q *Queries) ListRecurringDeliveries(ctx context.Context, recurringOrderID 
 			&i.VehicleTypeID,
 			&i.Memo,
 			&i.CreatedAt,
+			&i.FareYen,
 		); err != nil {
 			return nil, err
 		}
@@ -221,7 +225,7 @@ func (q *Queries) ListRecurringOrderDates(ctx context.Context, dates []pgtype.Da
 }
 
 const listRecurringOrders = `-- name: ListRecurringOrders :many
-SELECT recurring_orders.id, recurring_orders.shipper_id, recurring_orders.weekdays, recurring_orders.valid_from, recurring_orders.valid_until, recurring_orders.active, recurring_orders.created_at, recurring_orders.updated_at, recurring_deliveries.id, recurring_deliveries.recurring_order_id, recurring_deliveries.pickup_name, recurring_deliveries.pickup_address, recurring_deliveries.dropoff_name, recurring_deliveries.dropoff_address, recurring_deliveries.time_from, recurring_deliveries.time_to, recurring_deliveries.cargo_item, recurring_deliveries.cargo_quantity, recurring_deliveries.cargo_weight_kg, recurring_deliveries.vehicle_type_id, recurring_deliveries.memo, recurring_deliveries.created_at
+SELECT recurring_orders.id, recurring_orders.shipper_id, recurring_orders.weekdays, recurring_orders.valid_from, recurring_orders.valid_until, recurring_orders.active, recurring_orders.created_at, recurring_orders.updated_at, recurring_deliveries.id, recurring_deliveries.recurring_order_id, recurring_deliveries.pickup_name, recurring_deliveries.pickup_address, recurring_deliveries.dropoff_name, recurring_deliveries.dropoff_address, recurring_deliveries.time_from, recurring_deliveries.time_to, recurring_deliveries.cargo_item, recurring_deliveries.cargo_quantity, recurring_deliveries.cargo_weight_kg, recurring_deliveries.vehicle_type_id, recurring_deliveries.memo, recurring_deliveries.created_at, recurring_deliveries.fare_yen
 FROM recurring_orders JOIN recurring_deliveries ON recurring_deliveries.recurring_order_id = recurring_orders.id
 ORDER BY recurring_orders.id, recurring_deliveries.id
 `
@@ -264,6 +268,7 @@ func (q *Queries) ListRecurringOrders(ctx context.Context) ([]ListRecurringOrder
 			&i.RecurringDelivery.VehicleTypeID,
 			&i.RecurringDelivery.Memo,
 			&i.RecurringDelivery.CreatedAt,
+			&i.RecurringDelivery.FareYen,
 		); err != nil {
 			return nil, err
 		}

@@ -76,6 +76,7 @@ func TestOrderService(t *testing.T) {
 	moved := input("2030-01-17", m.typeID)
 	moved.TimeTo = "15:00"
 	moved.Cargo.Quantity = 5
+	moved.FareYen = 15000
 	updated, err := e.orders.UpdateDelivery(ctx, &adminv1.UpdateDeliveryRequest{Id: d2.GetId(), Input: moved})
 	must(t, err)
 	d2.Input = moved
@@ -102,6 +103,8 @@ func TestOrderService(t *testing.T) {
 		edit(in)
 		return errOf(e.orders.CreateOrder(ctx, &adminv1.CreateOrderRequest{ShipperId: m.shipperID, Deliveries: []*adminv1.DeliveryInput{in}}))
 	}
+	noFare := input("2030-01-15", m.typeID)
+	noFare.FareYen = 0
 	assertCodes(t, []codeCase{
 		{"create without deliveries", errOf(e.orders.CreateOrder(ctx, &adminv1.CreateOrderRequest{ShipperId: m.shipperID})), connect.CodeInvalidArgument},
 		{"create with a malformed shipper id", errOf(e.orders.CreateOrder(ctx, &adminv1.CreateOrderRequest{ShipperId: "s-1", Deliveries: []*adminv1.DeliveryInput{input("2030-01-15", m.typeID)}})), connect.CodeInvalidArgument},
@@ -116,9 +119,12 @@ func TestOrderService(t *testing.T) {
 		{"create with an empty time window", create(func(in *adminv1.DeliveryInput) { in.TimeFrom, in.TimeTo = "12:00", "12:00" }), connect.CodeInvalidArgument},
 		{"create with no cargo", create(func(in *adminv1.DeliveryInput) { in.Cargo.Quantity = 0 }), connect.CodeInvalidArgument},
 		{"create with a negative weight", create(func(in *adminv1.DeliveryInput) { in.Cargo.WeightKg = -1 }), connect.CodeInvalidArgument},
+		{"create without a fare", create(func(in *adminv1.DeliveryInput) { in.FareYen = 0 }), connect.CodeInvalidArgument},
+		{"create with a negative fare", create(func(in *adminv1.DeliveryInput) { in.FareYen = -1000 }), connect.CodeInvalidArgument},
 		{"list with a malformed date", errOf(e.orders.ListOrders(ctx, &adminv1.ListOrdersRequest{Date: "tomorrow"})), connect.CodeInvalidArgument},
 		{"update with a malformed id", errOf(e.orders.UpdateDelivery(ctx, &adminv1.UpdateDeliveryRequest{Id: "d-1", Input: moved})), connect.CodeInvalidArgument},
 		{"update with a blank input", errOf(e.orders.UpdateDelivery(ctx, &adminv1.UpdateDeliveryRequest{Id: d1.GetId()})), connect.CodeInvalidArgument},
+		{"update without a fare", errOf(e.orders.UpdateDelivery(ctx, &adminv1.UpdateDeliveryRequest{Id: d1.GetId(), Input: noFare})), connect.CodeInvalidArgument},
 		{"update a missing delivery", errOf(e.orders.UpdateDelivery(ctx, &adminv1.UpdateDeliveryRequest{Id: uuid.NewString(), Input: moved})), connect.CodeNotFound},
 		{"apply no event", errOf(e.orders.ApplyDeliveryEvent(ctx, &adminv1.ApplyDeliveryEventRequest{Id: d1.GetId()})), connect.CodeInvalidArgument},
 		{"apply an event to a missing delivery", errOf(e.event(t, uuid.NewString(), adminv1.DeliveryEvent_DELIVERY_EVENT_CANCEL)), connect.CodeNotFound},
@@ -449,6 +455,7 @@ func input(date, typeID string) *adminv1.DeliveryInput {
 		Date:          date,
 		Cargo:         &adminv1.Cargo{Item: "boxes", Quantity: 3, WeightKg: 40},
 		VehicleTypeId: typeID,
+		FareYen:       12000,
 	}
 }
 

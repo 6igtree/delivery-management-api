@@ -250,6 +250,7 @@ func insertRecurringDeliveries(ctx context.Context, q *db.Queries, r db.Recurrin
 			CargoWeightKg:    d.CargoWeightKg,
 			VehicleTypeID:    d.VehicleTypeID,
 			Memo:             d.Memo,
+			FareYen:          d.FareYen,
 		})
 		if err != nil {
 			return nil, err
@@ -285,6 +286,7 @@ func recurringDeliveryProto(d db.RecurringDelivery) *adminv1.RecurringDelivery {
 		Cargo:         &adminv1.Cargo{Item: d.CargoItem, Quantity: d.CargoQuantity, WeightKg: d.CargoWeightKg},
 		VehicleTypeId: d.VehicleTypeID.String(),
 		Memo:          d.Memo,
+		FareYen:       d.FareYen,
 	}
 }
 
@@ -299,6 +301,7 @@ func deliveryInput(d *adminv1.RecurringDelivery, date civil.Date) *adminv1.Deliv
 		Cargo:         d.GetCargo(),
 		VehicleTypeId: d.GetVehicleTypeId(),
 		Memo:          d.GetMemo(),
+		FareYen:       d.GetFareYen(),
 	}
 }
 

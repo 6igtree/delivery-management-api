@@ -110,6 +110,8 @@ func TestRecurringOrderService(t *testing.T) {
 			r.Deliveries[0].TimeFrom, r.Deliveries[0].TimeTo = "12:00", "09:00"
 		}), connect.CodeInvalidArgument},
 		{"create with no cargo", create(func(r *adminv1.CreateRecurringOrderRequest) { r.Deliveries[0].Cargo.Quantity = 0 }), connect.CodeInvalidArgument},
+		{"create without a fare", create(func(r *adminv1.CreateRecurringOrderRequest) { r.Deliveries[0].FareYen = 0 }), connect.CodeInvalidArgument},
+		{"create with a negative fare", create(func(r *adminv1.CreateRecurringOrderRequest) { r.Deliveries[0].FareYen = -1000 }), connect.CodeInvalidArgument},
 		{"create with a malformed shipper id", create(func(r *adminv1.CreateRecurringOrderRequest) { r.ShipperId = "s-1" }), connect.CodeInvalidArgument},
 		{"create for an unknown shipper", create(func(r *adminv1.CreateRecurringOrderRequest) { r.ShipperId = uuid.NewString() }), connect.CodeInvalidArgument},
 		{"create with an unknown vehicle type", create(func(r *adminv1.CreateRecurringOrderRequest) { r.Deliveries[0].VehicleTypeId = uuid.NewString() }), connect.CodeInvalidArgument},
@@ -119,6 +121,7 @@ func TestRecurringOrderService(t *testing.T) {
 		{"update ending before it starts", update(func(r *adminv1.RecurringOrder) { r.ValidUntil = "2030-04-01" }), connect.CodeInvalidArgument},
 		{"update for an unknown shipper", update(func(r *adminv1.RecurringOrder) { r.ShipperId = uuid.NewString() }), connect.CodeInvalidArgument},
 		{"update with an unknown vehicle type", update(func(r *adminv1.RecurringOrder) { r.Deliveries[0].VehicleTypeId = uuid.NewString() }), connect.CodeInvalidArgument},
+		{"update without a fare", update(func(r *adminv1.RecurringOrder) { r.Deliveries[0].FareYen = 0 }), connect.CodeInvalidArgument},
 	})
 	// The refused updates changed nothing.
 	e.assertRecurring(t, replaced)
@@ -230,6 +233,7 @@ func TestRecurringOrdersMakeOrders(t *testing.T) {
 	edited := proto.CloneOf(mwf)
 	edited.Deliveries = edited.Deliveries[:1]
 	edited.Deliveries[0].Cargo.Quantity = 9
+	edited.Deliveries[0].FareYen = 9500
 	_, err = e.recurring.UpdateRecurringOrder(ctx, &adminv1.UpdateRecurringOrderRequest{RecurringOrder: edited})
 	must(t, err)
 	for _, d := range wantDue {
@@ -248,6 +252,7 @@ func recurringDelivery(typeID string) *adminv1.RecurringDelivery {
 		Dropoff:       &adminv1.Place{Name: "store", Address: "2-2 Kita"},
 		Cargo:         &adminv1.Cargo{Item: "boxes", Quantity: 3, WeightKg: 40},
 		VehicleTypeId: typeID,
+		FareYen:       8000,
 	}
 }
 
@@ -284,7 +289,7 @@ func orderFrom(r *adminv1.RecurringOrder, date civil.Date, got *adminv1.Order) *
 			OrderId: got.GetId(),
 			Input: &adminv1.DeliveryInput{
 				Pickup: rd.GetPickup(), Dropoff: rd.GetDropoff(), Date: date.String(), TimeFrom: rd.GetTimeFrom(), TimeTo: rd.GetTimeTo(),
-				Cargo: rd.GetCargo(), VehicleTypeId: rd.GetVehicleTypeId(), Memo: rd.GetMemo(),
+				Cargo: rd.GetCargo(), VehicleTypeId: rd.GetVehicleTypeId(), Memo: rd.GetMemo(), FareYen: rd.GetFareYen(),
 			},
 			Status:        ordered,
 			AllowedEvents: allowedEvents[ordered],

@@ -80,6 +80,7 @@ type Delivery struct {
 	UpdatedAt      pgtype.Timestamptz
 	PlannedStart   pgtype.Time
 	PlannedEnd     pgtype.Time
+	FareYen        int64
 }
 
 type Driver struct {
@@ -120,6 +121,7 @@ type RecurringDelivery struct {
 	VehicleTypeID    uuid.UUID
 	Memo             string
 	CreatedAt        pgtype.Timestamptz
+	FareYen          int64
 }
 
 type RecurringOrder struct {
