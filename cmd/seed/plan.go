@@ -10,7 +10,7 @@ import (
 // The fictional master data. Plans refer to its rows by index.
 var (
 	shippers     = []string{"サンプル商事", "みどり食品", "あおば建材", "ひかり飲料", "やまと日用品", "つばさ家具", "かもめ水産"}
-	vehicleTypes = []vehicleType{{"2t", 2000}, {"4t", 4000}, {"4t冷蔵", 3500}}
+	vehicleTypes = []vehicleType{{"2t", 2000, 3000}, {"4t", 4000, 5000}, {"4t冷蔵", 3500, 6500}}
 	vehicles     = numberedVehicles(8, 8, 4) // 8 × 2t, 8 × 4t, 4 × 4t冷蔵
 	drivers      = []string{
 		"山田 太郎", "佐藤 花子", "鈴木 一郎", "高橋 次郎", "田中 美咲", "伊藤 健", "渡辺 陽子", "中村 大輔", "小林 真一", "加藤 由美",
@@ -19,8 +19,9 @@ var (
 )
 
 type vehicleType struct {
-	name       string
-	capacityKg int32
+	name        string
+	capacityKg  int32
+	baseFareYen int64
 }
 
 type vehicle struct {
@@ -56,6 +57,13 @@ type delivery struct {
 	quantity, weightKg   int32
 	memo                 string
 	status               adminv1.DeliveryStatus
+}
+
+// fareYen is the fictional agreed fare: the vehicle type's base fare and 5 yen a kilogram,
+// rounded to 100 yen.
+func (d delivery) fareYen() int64 {
+	yen := vehicleTypes[d.vehicleType].baseFareYen + 5*int64(d.weightKg)
+	return (yen + 50) / 100 * 100
 }
 
 type stop struct {

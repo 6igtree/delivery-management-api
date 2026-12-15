@@ -292,6 +292,7 @@ func (d delivery) input(date string, m masterIDs) *adminv1.DeliveryInput {
 		Cargo:         &adminv1.Cargo{Item: d.item, Quantity: d.quantity, WeightKg: d.weightKg},
 		VehicleTypeId: m.vehicleTypes[d.vehicleType],
 		Memo:          d.memo,
+		FareYen:       d.fareYen(),
 	}
 	if d.window != nil {
 		in.TimeFrom, in.TimeTo = d.window.from.String(), d.window.to.String()
@@ -303,6 +304,6 @@ func (d delivery) recurringInput(m masterIDs) *adminv1.RecurringDelivery {
 	in := d.input("", m)
 	return &adminv1.RecurringDelivery{
 		Pickup: in.Pickup, Dropoff: in.Dropoff, TimeFrom: in.TimeFrom, TimeTo: in.TimeTo,
-		Cargo: in.Cargo, VehicleTypeId: in.VehicleTypeId, Memo: in.Memo,
+		Cargo: in.Cargo, VehicleTypeId: in.VehicleTypeId, Memo: in.Memo, FareYen: in.FareYen,
 	}
 }
