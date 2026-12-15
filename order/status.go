@@ -54,8 +54,11 @@ func onTrip(s db.DeliveryStatus) bool {
 	return s != db.DeliveryStatusOrdered && s != db.DeliveryStatusCanceled
 }
 
-// statusChanged is the outbox payload for one status change.
-type statusChanged struct {
+// StatusChangedType is the outbox type of a status change, whose payload is a StatusChanged.
+const StatusChangedType = "delivery.status_changed"
+
+// StatusChanged is the outbox payload for one status change.
+type StatusChanged struct {
 	DeliveryID uuid.UUID         `json:"delivery_id"`
 	From       db.DeliveryStatus `json:"from"`
 	To         db.DeliveryStatus `json:"to"`
@@ -78,11 +81,11 @@ func step(ctx context.Context, q *db.Queries, d db.Delivery, ev event, at db.Set
 	if err != nil {
 		return db.Delivery{}, err
 	}
-	payload, err := json.Marshal(statusChanged{DeliveryID: d.ID, From: d.Status, To: to, Event: ev})
+	payload, err := json.Marshal(StatusChanged{DeliveryID: d.ID, From: d.Status, To: to, Event: ev})
 	if err != nil {
 		return db.Delivery{}, err
 	}
-	return moved, q.InsertOutbox(ctx, db.InsertOutboxParams{Type: "delivery.status_changed", Payload: payload})
+	return moved, q.InsertOutbox(ctx, db.InsertOutboxParams{Type: StatusChangedType, Payload: payload})
 }
 
 var protoEvents = map[adminv1.DeliveryEvent]event{
