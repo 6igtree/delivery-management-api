@@ -96,6 +96,8 @@ type RecurringDelivery struct {
 	Cargo         *Cargo `protobuf:"bytes,5,opt,name=cargo,proto3" json:"cargo,omitempty"`
 	VehicleTypeId string `protobuf:"bytes,6,opt,name=vehicle_type_id,json=vehicleTypeId,proto3" json:"vehicle_type_id,omitempty"`
 	Memo          string `protobuf:"bytes,7,opt,name=memo,proto3" json:"memo,omitempty"`
+	// Agreed fare in yen, tax excluded. Must be positive.
+	FareYen       int64 `protobuf:"varint,8,opt,name=fare_yen,json=fareYen,proto3" json:"fare_yen,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -177,6 +179,13 @@ func (x *RecurringDelivery) GetMemo() string {
 		return x.Memo
 	}
 	return ""
+}
+
+func (x *RecurringDelivery) GetFareYen() int64 {
+	if x != nil {
+		return x.FareYen
+	}
+	return 0
 }
 
 type RecurringOrder struct {
@@ -565,7 +574,7 @@ var File_admin_v1_recurring_proto protoreflect.FileDescriptor
 
 const file_admin_v1_recurring_proto_rawDesc = "" +
 	"\n" +
-	"\x18admin/v1/recurring.proto\x12\badmin.v1\x1a\x14admin/v1/order.proto\"\x80\x02\n" +
+	"\x18admin/v1/recurring.proto\x12\badmin.v1\x1a\x14admin/v1/order.proto\"\x9b\x02\n" +
 	"\x11RecurringDelivery\x12'\n" +
 	"\x06pickup\x18\x01 \x01(\v2\x0f.admin.v1.PlaceR\x06pickup\x12)\n" +
 	"\adropoff\x18\x02 \x01(\v2\x0f.admin.v1.PlaceR\adropoff\x12\x1b\n" +
@@ -573,7 +582,8 @@ const file_admin_v1_recurring_proto_rawDesc = "" +
 	"\atime_to\x18\x04 \x01(\tR\x06timeTo\x12%\n" +
 	"\x05cargo\x18\x05 \x01(\v2\x0f.admin.v1.CargoR\x05cargo\x12&\n" +
 	"\x0fvehicle_type_id\x18\x06 \x01(\tR\rvehicleTypeId\x12\x12\n" +
-	"\x04memo\x18\a \x01(\tR\x04memo\"\x83\x02\n" +
+	"\x04memo\x18\a \x01(\tR\x04memo\x12\x19\n" +
+	"\bfare_yen\x18\b \x01(\x03R\afareYen\"\x83\x02\n" +
 	"\x0eRecurringOrder\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
